@@ -1,0 +1,97 @@
+{
+  "saved_at": "2026-12-22T20:43:06",
+  "selected_model_name": "HistGradientBoosting (Balanced)",
+  "target_column": "Default",
+  "target_mapping": {
+    "0": "No Default",
+    "1": "Default"
+  },
+  "excluded_columns": [
+    "LoanID"
+  ],
+  "numerical_features": [
+    "Age",
+    "Income",
+    "LoanAmount",
+    "CreditScore",
+    "MonthsEmployed",
+    "NumCreditLines",
+    "InterestRate",
+    "LoanTerm",
+    "DTIRatio"
+  ],
+  "binary_features": [
+    "HasMortgage",
+    "HasDependents",
+    "HasCoSigner"
+  ],
+  "binary_encoding_order": [
+    "No",
+    "Yes"
+  ],
+  "categorical_features": [
+    "Education",
+    "EmploymentType",
+    "MaritalStatus",
+    "LoanPurpose"
+  ],
+  "categorical_unique_values": {
+    "Education": [
+      "Bachelor's",
+      "High School",
+      "Master's",
+      "PhD"
+    ],
+    "EmploymentType": [
+      "Full-time",
+      "Part-time",
+      "Self-employed",
+      "Unemployed"
+    ],
+    "MaritalStatus": [
+      "Divorced",
+      "Married",
+      "Single"
+    ],
+    "LoanPurpose": [
+      "Auto",
+      "Business",
+      "Education",
+      "Home",
+      "Other"
+    ]
+  },
+  "encoded_feature_names": [
+    "Age",
+    "Income",
+    "LoanAmount",
+    "CreditScore",
+    "MonthsEmployed",
+    "NumCreditLines",
+    "InterestRate",
+    "LoanTerm",
+    "DTIRatio",
+    "HasMortgage",
+    "HasDependents",
+    "HasCoSigner",
+    "Education_Bachelor's",
+    "Education_High School",
+    "Education_Master's",
+    "Education_PhD",
+    "EmploymentType_Full-time",
+    "EmploymentType_Part-time",
+    "EmploymentType_Self-employed",
+    "EmploymentType_Unemployed",
+    "MaritalStatus_Divorced",
+    "MaritalStatus_Married",
+    "MaritalStatus_Single",
+    "LoanPurpose_Auto",
+    "LoanPurpose_Business",
+    "LoanPurpose_Education",
+    "LoanPurpose_Home",
+    "LoanPurpose_Other"
+  ],
+  "default_decision_threshold": 0.5,
+  "currency_unit_disclaimer": "Original dataset currency could not be verified from project folder documentation. LoanAmount values are NPR-scaled (not reconverted here), while Income appears unconverted.",
+  "academic_prototype_notice": "Academic research and decision-support prototype only; not an automated loan approval/rejection system."
+}

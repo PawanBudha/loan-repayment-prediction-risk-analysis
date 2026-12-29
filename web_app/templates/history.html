@@ -1,0 +1,179 @@
+{% extends "base.html" %}
+{% block title %}Prediction History{% endblock %}
+{% block topbar_title %}Prediction History{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <div>
+        <h1>Prediction History</h1>
+        <p>
+            {{ "Viewing stored predictions across all administrators." if current_admin.role == "main_admin" else "Viewing your personal stored prediction records." }}
+            Total matching: <strong>{{ "{:,}".format(total) }}</strong>
+        </p>
+    </div>
+    <a href="{{ url_for('export_history_csv', q=filters.q, label=filters.label, risk=filters.risk, from=filters.from, to=filters.to, admin_id=filters.admin_id) }}" class="btn btn-primary btn-sm">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+        Export CSV
+    </a>
+</div>
+
+<section class="card">
+    <form method="GET" action="{{ url_for('history') }}" class="filter-bar">
+        <div class="field field-search">
+            <label for="q">Search</label>
+            <input type="text" id="q" name="q" value="{{ filters.q }}" placeholder="ID, admin, purpose, education..." />
+        </div>
+        <div class="field">
+            <label for="label">Result</label>
+            <select id="label" name="label">
+                <option value="">All Results</option>
+                <option value="No Default" {% if filters.label == "No Default" %}selected{% endif %}>No Default</option>
+                <option value="Default" {% if filters.label == "Default" %}selected{% endif %}>Default</option>
+            </select>
+        </div>
+        <div class="field">
+            <label for="risk">Risk Category</label>
+            <select id="risk" name="risk">
+                <option value="">All Categories</option>
+                {% for rc in risk_categories %}
+                <option value="{{ rc }}" {% if filters.risk == rc %}selected{% endif %}>{{ rc }}</option>
+                {% endfor %}
+            </select>
+        </div>
+        <div class="field">
+            <label for="from">From Date</label>
+            <input type="date" id="from" name="from" value="{{ filters.from }}" />
+        </div>
+        <div class="field">
+            <label for="to">To Date</label>
+            <input type="date" id="to" name="to" value="{{ filters.to }}" />
+        </div>
+        {% if current_admin.role == "main_admin" %}
+        <div class="field">
+            <label for="admin_id">Admin</label>
+            <select id="admin_id" name="admin_id">
+                <option value="">All Admins</option>
+                {% for a in admins_list %}
+                <option value="{{ a.id }}" {% if filters.admin_id == a.id|string %}selected{% endif %}>{{ a.full_name }} (@{{ a.username }})</option>
+                {% endfor %}
+                <option value="deleted" {% if filters.admin_id == "deleted" %}selected{% endif %}>Deleted Admins</option>
+            </select>
+        </div>
+        {% endif %}
+        <div class="filter-actions">
+            <button type="submit" class="btn btn-primary btn-sm">Filter</button>
+            <a href="{{ url_for('history') }}" class="btn btn-secondary btn-sm">Reset</a>
+        </div>
+    </form>
+
+    {% if records %}
+    <div class="table-wrap">
+        <table class="data-table">
+            <thead>
+                <tr>
+                    <th>ID</th>
+                    <th>Created By</th>
+                    <th>Date &amp; Time (UTC)</th>
+                    <th>Predicted class</th>
+                    <th class="col-right">Risk score</th>
+                    <th>Risk category</th>
+                    <th>Action</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for r in records %}
+                <tr>
+                    <td><strong>#{{ r.id }}</strong></td>
+                    <td>
+                        {{ r.created_by_name }}
+                        <span class="small muted">@{{ r.created_by_username }}</span>
+                        {% if r.admin_id is none %}<span class="pill-badge">Deleted</span>{% endif %}
+                    </td>
+                    <td>{{ r.created_at.replace("T", " ").replace("Z", "") }}</td>
+                    <td>
+                        {% if r.predicted_class == 1 %}
+                        <span class="class-badge class-default">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3Z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
+                            {{ r.predicted_label }}
+                        </span>
+                        {% else %}
+                        <span class="class-badge class-no-default">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="m9 12 2 2 4-4"/></svg>
+                            {{ r.predicted_label }}
+                        </span>
+                        {% endif %}
+                    </td>
+                    <td class="col-right">
+                        <div class="score-cell">
+                            <span class="inline-score-track" aria-hidden="true">
+                                <span class="inline-score-fill" style="width: {{ '%.1f'|format(r.model_score * 100) }}%; display: block;"></span>
+                            </span>
+                            <span>{{ "%.2f%%"|format(r.model_score * 100) }}</span>
+                        </div>
+                    </td>
+                    <td>
+                        {% if r.risk_category == "High Risk" %}
+                        <span class="risk-badge risk-high">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3Z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
+                            {{ r.risk_category }}
+                        </span>
+                        {% elif r.risk_category == "Elevated Risk" %}
+                        <span class="risk-badge risk-elevated">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
+                            {{ r.risk_category }}
+                        </span>
+                        {% elif r.risk_category == "Moderate Risk" %}
+                        <span class="risk-badge risk-moderate">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M12 8v4l2.5 2.5"/></svg>
+                            {{ r.risk_category }}
+                        </span>
+                        {% else %}
+                        <span class="risk-badge risk-low">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="m9 12 2 2 4-4"/></svg>
+                            {{ r.risk_category }}
+                        </span>
+                        {% endif %}
+                    </td>
+                    <td>
+                        <button type="button" class="btn btn-secondary btn-sm" data-view-prediction="{{ r.id }}">
+                            View Details
+                        </button>
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+
+    <div class="pagination">
+        <span>Page <strong>{{ page }}</strong> of <strong>{{ total_pages }}</strong> ({{ "{:,}".format(total) }} records)</span>
+        <div class="pagination-links">
+            {% if page > 1 %}
+            <a class="btn btn-secondary btn-sm" href="{{ url_for('history', page=page-1, q=filters.q, label=filters.label, risk=filters.risk, from=filters.from, to=filters.to, admin_id=filters.admin_id) }}">← Prev</a>
+            {% endif %}
+            {% if page < total_pages %}
+            <a class="btn btn-secondary btn-sm" href="{{ url_for('history', page=page+1, q=filters.q, label=filters.label, risk=filters.risk, from=filters.from, to=filters.to, admin_id=filters.admin_id) }}">Next →</a>
+            {% endif %}
+        </div>
+    </div>
+    {% else %}
+    <div class="empty-state">
+        <p>No matching prediction records found. Try clearing filters or running a new prediction.</p>
+    </div>
+    {% endif %}
+</section>
+
+<div id="detail-modal" class="modal-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="detail-modal-title">
+    <div class="modal-card">
+        <div class="modal-header">
+            <h3 id="detail-modal-title">Prediction Details</h3>
+            <button type="button" class="modal-close" data-close-modal aria-label="Close">&times;</button>
+        </div>
+        <div id="detail-modal-body"></div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_scripts %}
+<script src="{{ url_for('static', filename='js/history.js') }}"></script>
+{% endblock %}

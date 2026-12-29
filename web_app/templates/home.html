@@ -1,0 +1,210 @@
+{% extends "base.html" %}
+{% block title %}Home{% endblock %}
+{% block topbar_title %}Home Dashboard{% endblock %}
+
+{% block content %}
+<section class="hero-banner">
+    <div class="hero-copy">
+        <span class="hero-role-badge">
+            {{ "Main Admin" if current_admin.role == "main_admin" else "Admin" }}
+        </span>
+        <h1>Welcome back, {{ current_admin.full_name }}</h1>
+        <p>
+            {% if current_admin.role == "main_admin" %}
+                Manage administrator accounts, review loan risk predictions, and monitor system-wide analytics.
+            {% else %}
+                Run loan risk predictions, review your prediction history, and track your analytics dashboard.
+            {% endif %}
+        </p>
+    </div>
+    <div class="action-row">
+        <a href="{{ url_for('predict_page') }}" class="btn hero-btn-primary">New Prediction</a>
+        <a href="{{ url_for('analytics') }}" class="btn hero-btn-outline">Open Analytics</a>
+    </div>
+</section>
+
+{% set no_default_pct = ((summary.no_defaults / summary.total) * 100) if summary.total else 0 %}
+
+<div class="kpi-grid">
+    <div class="kpi-card">
+        <div class="kpi-top">
+            <span class="kpi-label">{{ "Total system predictions" if current_admin.role == "main_admin" else "My total predictions" }}</span>
+            <span class="kpi-icon" aria-hidden="true">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3v18h18"/><path d="M18 17V9"/><path d="M13 17V5"/><path d="M8 17v-3"/></svg>
+            </span>
+        </div>
+        <span class="kpi-value">{{ "{:,}".format(summary.total) }}</span>
+        <span class="kpi-sub">Stored in SQLite database</span>
+    </div>
+
+    <div class="kpi-card">
+        <div class="kpi-top">
+            <span class="kpi-label">Default flagged</span>
+            <span class="kpi-icon" aria-hidden="true">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3Z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
+            </span>
+        </div>
+        <span class="kpi-value">{{ "{:,}".format(summary.defaults) }}</span>
+        <div class="kpi-share-track" aria-hidden="true">
+            <div class="kpi-share-fill" style="width: {{ '%.1f'|format(summary.default_pct) }}%;"></div>
+        </div>
+        <span class="kpi-sub">{{ "%.2f"|format(summary.default_pct) }}% share of total</span>
+    </div>
+
+    <div class="kpi-card">
+        <div class="kpi-top">
+            <span class="kpi-label">No Default predicted</span>
+            <span class="kpi-icon" aria-hidden="true">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="m9 12 2 2 4-4"/></svg>
+            </span>
+        </div>
+        <span class="kpi-value">{{ "{:,}".format(summary.no_defaults) }}</span>
+        <div class="kpi-share-track" aria-hidden="true">
+            <div class="kpi-share-fill kpi-share-fill-muted" style="width: {{ '%.1f'|format(no_default_pct) }}%;"></div>
+        </div>
+        <span class="kpi-sub">{{ "%.2f"|format(no_default_pct) }}% share · below {{ threshold_pct }}%</span>
+    </div>
+
+    <div class="kpi-card">
+        <div class="kpi-top">
+            <span class="kpi-label">{{ "Active / total admins" if admin_stats else "High risk cases" }}</span>
+            <span class="kpi-icon" aria-hidden="true">
+                {% if admin_stats %}
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+                {% else %}
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10"/><path d="M12 8v4"/><path d="M12 16h.01"/></svg>
+                {% endif %}
+            </span>
+        </div>
+        {% if admin_stats %}
+        <span class="kpi-value">{{ admin_stats.active }} / {{ admin_stats.total }}</span>
+        <span class="kpi-sub">{{ admin_stats.pending }} pending · {{ admin_stats.inactive }} inactive</span>
+        {% else %}
+        <span class="kpi-value">{{ "{:,}".format(summary.high_risk) }}</span>
+        <span class="kpi-sub">Average model score: {{ "%.2f"|format(summary.avg_score_pct) }}%</span>
+        {% endif %}
+    </div>
+</div>
+
+<div class="quick-grid">
+    <a href="{{ url_for('predict_page') }}" class="card card-hover quick-card">
+        <div class="quick-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M12 8v4l3 3"/></svg>
+        </div>
+        <div class="quick-body">
+            <h3>Predict loan risk</h3>
+            <p>Score and classify a 16-feature borrower profile.</p>
+        </div>
+        <svg class="quick-arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg>
+    </a>
+
+    <a href="{{ url_for('history') }}" class="card card-hover quick-card">
+        <div class="quick-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="8" y1="13" x2="16" y2="13"/><line x1="8" y1="17" x2="14" y2="17"/></svg>
+        </div>
+        <div class="quick-body">
+            <h3>Prediction history</h3>
+            <p>Filter records, inspect inputs, and export CSV.</p>
+        </div>
+        <svg class="quick-arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg>
+    </a>
+
+    <a href="{{ url_for('analytics') }}" class="card card-hover quick-card">
+        <div class="quick-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg>
+        </div>
+        <div class="quick-body">
+            <h3>Analytics dashboard</h3>
+            <p>Review 7 interactive charts across date ranges.</p>
+        </div>
+        <svg class="quick-arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg>
+    </a>
+</div>
+
+<section class="card">
+    <div class="card-header">
+        <div>
+            <h2 class="card-title">Recent predictions</h2>
+            <p class="card-subtitle">System prediction records only — not actual real-world default statistics.</p>
+        </div>
+        <a href="{{ url_for('history') }}" class="btn btn-secondary btn-sm">View all history</a>
+    </div>
+
+    {% if summary.recent %}
+    <div class="table-wrap">
+        <table class="data-table">
+            <thead>
+                <tr>
+                    <th>ID</th>
+                    <th>Admin</th>
+                    <th>Date (UTC)</th>
+                    <th>Predicted class</th>
+                    <th class="col-right">Model score</th>
+                    <th>Risk category</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for r in summary.recent %}
+                <tr>
+                    <td><strong>#{{ r.id }}</strong></td>
+                    <td>
+                        {{ r.created_by_name }}
+                        {% if r.admin_id is none %}<span class="pill-badge">Deleted</span>{% endif %}
+                    </td>
+                    <td class="muted">{{ r.created_at.replace("T", " ").replace("Z", "") }}</td>
+                    <td>
+                        {% if r.predicted_class == 1 %}
+                        <span class="class-badge class-default">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3Z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
+                            {{ r.predicted_label }}
+                        </span>
+                        {% else %}
+                        <span class="class-badge class-no-default">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="m9 12 2 2 4-4"/></svg>
+                            {{ r.predicted_label }}
+                        </span>
+                        {% endif %}
+                    </td>
+                    <td class="col-right">
+                        <div class="score-cell">
+                            <span class="inline-score-track" aria-hidden="true">
+                                <span class="inline-score-fill" style="width: {{ '%.1f'|format(r.model_score * 100) }}%; display: block;"></span>
+                            </span>
+                            <span>{{ "%.2f%%"|format(r.model_score * 100) }}</span>
+                        </div>
+                    </td>
+                    <td>
+                        {% if r.risk_category == "High Risk" %}
+                        <span class="risk-badge risk-high">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3Z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
+                            {{ r.risk_category }}
+                        </span>
+                        {% elif r.risk_category == "Elevated Risk" %}
+                        <span class="risk-badge risk-elevated">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
+                            {{ r.risk_category }}
+                        </span>
+                        {% elif r.risk_category == "Moderate Risk" %}
+                        <span class="risk-badge risk-moderate">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M12 8v4l2.5 2.5"/></svg>
+                            {{ r.risk_category }}
+                        </span>
+                        {% else %}
+                        <span class="risk-badge risk-low">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="m9 12 2 2 4-4"/></svg>
+                            {{ r.risk_category }}
+                        </span>
+                        {% endif %}
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    {% else %}
+    <div class="empty-state">
+        <p>No predictions have been saved yet. <a href="{{ url_for('predict_page') }}" class="inline-link-strong">Run your first prediction →</a></p>
+    </div>
+    {% endif %}
+</section>
+{% endblock %}

@@ -1,0 +1,341 @@
+{
+  "saved_at": "2026-12-22T20:43:06",
+  "dataset_file": "loan_default_npr.csv",
+  "selected_best_model": "HistGradientBoosting (Balanced)",
+  "selection_note": "Selected among balanced models based on highest ROC-AUC, PR-AUC, and strong Default=1 Recall rather than raw Accuracy alone.",
+  "test_set_size": 51070,
+  "test_default_rate": 0.116135,
+  "model_comparison": [
+    {
+      "Model": "HistGradientBoosting (Balanced)",
+      "Accuracy": 0.6967691403955355,
+      "Precision_Default": 0.22924341173136867,
+      "Recall_Default": 0.6820097791266229,
+      "F1_Default": 0.34314557176789956,
+      "ROC_AUC": 0.7575289806500357,
+      "PR_AUC": 0.33080064576627605,
+      "TN": 31539,
+      "FP": 13600,
+      "FN": 1886,
+      "TP": 4045
+    },
+    {
+      "Model": "Random Forest (Balanced)",
+      "Accuracy": 0.781006461719209,
+      "Precision_Default": 0.2754552449345986,
+      "Recall_Default": 0.543247344461305,
+      "F1_Default": 0.3655547991831178,
+      "ROC_AUC": 0.754517039890821,
+      "PR_AUC": 0.3210195389411675,
+      "TN": 36664,
+      "FP": 8475,
+      "FN": 2709,
+      "TP": 3222
+    },
+    {
+      "Model": "Logistic Regression (Balanced)",
+      "Accuracy": 0.6764245153710593,
+      "Precision_Default": 0.21958708311275807,
+      "Recall_Default": 0.6993761591637161,
+      "F1_Default": 0.3342331090608759,
+      "ROC_AUC": 0.7531772341541364,
+      "PR_AUC": 0.3105408679826868,
+      "TN": 30397,
+      "FP": 14742,
+      "FN": 1783,
+      "TP": 4148
+    },
+    {
+      "Model": "Logistic Regression (Unweighted)",
+      "Accuracy": 0.8852946935578617,
+      "Precision_Default": 0.6102719033232629,
+      "Recall_Default": 0.03405833754847412,
+      "F1_Default": 0.06451612903225806,
+      "ROC_AUC": 0.7531004298608772,
+      "PR_AUC": 0.311601350751936,
+      "TN": 45010,
+      "FP": 129,
+      "FN": 5729,
+      "TP": 202
+    },
+    {
+      "Model": "Decision Tree (Balanced)",
+      "Accuracy": 0.6718034070883102,
+      "Precision_Default": 0.21098420153714773,
+      "Recall_Default": 0.6664980610352386,
+      "F1_Default": 0.3205091823083472,
+      "ROC_AUC": 0.7249199664862551,
+      "PR_AUC": 0.2826562419064836,
+      "TN": 30356,
+      "FP": 14783,
+      "FN": 1978,
+      "TP": 3953
+    }
+  ],
+  "classification_reports": {
+    "Logistic Regression (Unweighted)": {
+      "No Default (0)": {
+        "precision": 0.8870888271349455,
+        "recall": 0.9971421608808347,
+        "f1-score": 0.9389015206825341,
+        "support": 45139.0
+      },
+      "Default (1)": {
+        "precision": 0.6102719033232629,
+        "recall": 0.03405833754847412,
+        "f1-score": 0.06451612903225806,
+        "support": 5931.0
+      },
+      "accuracy": 0.8852946935578617,
+      "macro avg": {
+        "precision": 0.7486803652291042,
+        "recall": 0.5156002492146544,
+        "f1-score": 0.5017088248573961,
+        "support": 51070.0
+      },
+      "weighted avg": {
+        "precision": 0.854940772012034,
+        "recall": 0.8852946935578617,
+        "f1-score": 0.8373550206261843,
+        "support": 51070.0
+      }
+    },
+    "Logistic Regression (Balanced)": {
+      "No Default (0)": {
+        "precision": 0.9445929148539466,
+        "recall": 0.6734088039167904,
+        "f1-score": 0.7862750423569885,
+        "support": 45139.0
+      },
+      "Default (1)": {
+        "precision": 0.21958708311275807,
+        "recall": 0.6993761591637161,
+        "f1-score": 0.3342331090608759,
+        "support": 5931.0
+      },
+      "accuracy": 0.6764245153710593,
+      "macro avg": {
+        "precision": 0.5820899989833523,
+        "recall": 0.6863924815402532,
+        "f1-score": 0.5602540757089323,
+        "support": 51070.0
+      },
+      "weighted avg": {
+        "precision": 0.8603945677214423,
+        "recall": 0.6764245153710593,
+        "f1-score": 0.7337772803366391,
+        "support": 51070.0
+      }
+    },
+    "Decision Tree (Balanced)": {
+      "No Default (0)": {
+        "precision": 0.9388260035875549,
+        "recall": 0.6725004984603115,
+        "f1-score": 0.7836536599847689,
+        "support": 45139.0
+      },
+      "Default (1)": {
+        "precision": 0.21098420153714773,
+        "recall": 0.6664980610352386,
+        "f1-score": 0.3205091823083472,
+        "support": 5931.0
+      },
+      "accuracy": 0.6718034070883102,
+      "macro avg": {
+        "precision": 0.5749051025623513,
+        "recall": 0.669499279747775,
+        "f1-score": 0.552081421146558,
+        "support": 51070.0
+      },
+      "weighted avg": {
+        "precision": 0.8542983018456132,
+        "recall": 0.6718034070883102,
+        "f1-score": 0.7298665071142215,
+        "support": 51070.0
+      }
+    },
+    "Random Forest (Balanced)": {
+      "No Default (0)": {
+        "precision": 0.9311965052193127,
+        "recall": 0.8122466160083298,
+        "f1-score": 0.8676637637258614,
+        "support": 45139.0
+      },
+      "Default (1)": {
+        "precision": 0.2754552449345986,
+        "recall": 0.543247344461305,
+        "f1-score": 0.3655547991831178,
+        "support": 5931.0
+      },
+      "accuracy": 0.781006461719209,
+      "macro avg": {
+        "precision": 0.6033258750769557,
+        "recall": 0.6777469802348174,
+        "f1-score": 0.6166092814544896,
+        "support": 51070.0
+      },
+      "weighted avg": {
+        "precision": 0.8550421794948435,
+        "recall": 0.781006461719209,
+        "f1-score": 0.8093514811978996,
+        "support": 51070.0
+      }
+    },
+    "HistGradientBoosting (Balanced)": {
+      "No Default (0)": {
+        "precision": 0.9435751682872102,
+        "recall": 0.6987084339484703,
+        "f1-score": 0.8028868183901023,
+        "support": 45139.0
+      },
+      "Default (1)": {
+        "precision": 0.22924341173136867,
+        "recall": 0.6820097791266229,
+        "f1-score": 0.34314557176789956,
+        "support": 5931.0
+      },
+      "accuracy": 0.6967691403955355,
+      "macro avg": {
+        "precision": 0.5864092900092894,
+        "recall": 0.6903591065375465,
+        "f1-score": 0.5730161950790009,
+        "support": 51070.0
+      },
+      "weighted avg": {
+        "precision": 0.8606164518561803,
+        "recall": 0.6967691403955355,
+        "f1-score": 0.7494948987951094,
+        "support": 51070.0
+      }
+    }
+  },
+  "threshold_analysis_best_model": [
+    {
+      "Threshold": 0.3,
+      "Accuracy": 0.4291,
+      "Precision_Default": 0.1576,
+      "Recall_Default": 0.9015,
+      "F1_Default": 0.2683,
+      "FN_Missed_Defaults": 584,
+      "FP_False_Alarms": 28574
+    },
+    {
+      "Threshold": 0.4,
+      "Accuracy": 0.5754,
+      "Precision_Default": 0.1895,
+      "Recall_Default": 0.8105,
+      "F1_Default": 0.3072,
+      "FN_Missed_Defaults": 1124,
+      "FP_False_Alarms": 20559
+    },
+    {
+      "Threshold": 0.5,
+      "Accuracy": 0.6968,
+      "Precision_Default": 0.2292,
+      "Recall_Default": 0.682,
+      "F1_Default": 0.3431,
+      "FN_Missed_Defaults": 1886,
+      "FP_False_Alarms": 13600
+    },
+    {
+      "Threshold": 0.6,
+      "Accuracy": 0.7902,
+      "Precision_Default": 0.2846,
+      "Recall_Default": 0.5325,
+      "F1_Default": 0.3709,
+      "FN_Missed_Defaults": 2773,
+      "FP_False_Alarms": 7939
+    },
+    {
+      "Threshold": 0.7,
+      "Accuracy": 0.8522,
+      "Precision_Default": 0.3593,
+      "Recall_Default": 0.3482,
+      "F1_Default": 0.3536,
+      "FN_Missed_Defaults": 3866,
+      "FP_False_Alarms": 3683
+    }
+  ],
+  "top_permutation_features": [
+    {
+      "Feature": "Age",
+      "Importance_Mean": 0.07297548576657804,
+      "Importance_Std": 0.003108270173251518
+    },
+    {
+      "Feature": "InterestRate",
+      "Importance_Mean": 0.05500499460197099,
+      "Importance_Std": 0.003929103081924698
+    },
+    {
+      "Feature": "Income",
+      "Importance_Mean": 0.034513162488809465,
+      "Importance_Std": 0.0029206596050956
+    },
+    {
+      "Feature": "LoanAmount",
+      "Importance_Mean": 0.021977924746047962,
+      "Importance_Std": 0.001252830673516061
+    },
+    {
+      "Feature": "MonthsEmployed",
+      "Importance_Mean": 0.018908371295913783,
+      "Importance_Std": 0.0034177473702235142
+    },
+    {
+      "Feature": "EmploymentType",
+      "Importance_Mean": 0.0056975199664706325,
+      "Importance_Std": 0.001130880685763827
+    },
+    {
+      "Feature": "Education",
+      "Importance_Mean": 0.002799900488000495,
+      "Importance_Std": 0.0004328606313804395
+    },
+    {
+      "Feature": "MaritalStatus",
+      "Importance_Mean": 0.002538978700124939,
+      "Importance_Std": 0.0008178264283633315
+    },
+    {
+      "Feature": "NumCreditLines",
+      "Importance_Mean": 0.0018672434698660423,
+      "Importance_Std": 0.0011981104658902908
+    },
+    {
+      "Feature": "HasMortgage",
+      "Importance_Mean": 0.001826199155161401,
+      "Importance_Std": 0.0010539835842981254
+    },
+    {
+      "Feature": "HasCoSigner",
+      "Importance_Mean": 0.0016437410002397845,
+      "Importance_Std": 0.0014833477184407545
+    },
+    {
+      "Feature": "HasDependents",
+      "Importance_Mean": 0.001540954810423889,
+      "Importance_Std": 0.0011028255569286221
+    },
+    {
+      "Feature": "LoanPurpose",
+      "Importance_Mean": 0.0013849240490157566,
+      "Importance_Std": 0.000740030521957321
+    },
+    {
+      "Feature": "CreditScore",
+      "Importance_Mean": 0.0011520472605988986,
+      "Importance_Std": 0.0009955110967241486
+    },
+    {
+      "Feature": "DTIRatio",
+      "Importance_Mean": 0.0003432832664803431,
+      "Importance_Std": 0.0004975032150291438
+    },
+    {
+      "Feature": "LoanTerm",
+      "Importance_Mean": 0.0002861213600089396,
+      "Importance_Std": 0.00011325757828564137
+    }
+  ]
+}

@@ -1,0 +1,258 @@
+{% extends "base.html" %}
+{% block title %}Admin Management{% endblock %}
+{% block topbar_title %}Admin Management{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <div>
+        <h1>Admin Management</h1>
+        <p>Approve, activate, deactivate, reset passwords, create, or delete standard administrator accounts.</p>
+    </div>
+    <button type="button" class="btn btn-primary" onclick="document.getElementById('create-admin-modal').classList.remove('hidden')">
+        + Create New Admin
+    </button>
+</div>
+
+<div class="kpi-grid">
+    <div class="kpi-card">
+        <span class="kpi-label">Total Admin Accounts</span>
+        <span class="kpi-value">{{ stats.total }}</span>
+    </div>
+    <div class="kpi-card">
+        <span class="kpi-label">Active Admins</span>
+        <span class="kpi-value">{{ stats.active }}</span>
+    </div>
+    <div class="kpi-card">
+        <span class="kpi-label">Inactive Admins</span>
+        <span class="kpi-value">{{ stats.inactive }}</span>
+    </div>
+    <div class="kpi-card">
+        <span class="kpi-label">Pending Approvals</span>
+        <span class="kpi-value">{{ stats.pending }}</span>
+    </div>
+</div>
+
+<section class="card mb-2">
+    <form method="POST" action="{{ url_for('admin_settings') }}" class="switch-row">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+        <div>
+            <h3 class="card-title">Require Approval for Newly Registered Admins</h3>
+            <p class="card-subtitle">
+                When enabled, newly registered administrators stay in <strong>Pending</strong> status until approved by the Main Admin.
+            </p>
+        </div>
+        <div class="action-row">
+            <span class="pill-badge {{ 'pill-warn' if require_approval else 'pill-safe' }}">
+                {{ "Approval Required" if require_approval else "Auto-Active" }}
+            </span>
+            <input type="hidden" name="require_admin_approval" value="{{ '0' if require_approval else '1' }}" />
+            <button type="submit" class="btn btn-secondary btn-sm">
+                {{ "Disable Approval" if require_approval else "Enable Approval" }}
+            </button>
+        </div>
+    </form>
+</section>
+
+<section class="card">
+    <div class="card-header">
+        <div>
+            <h2 class="card-title">Administrator Accounts</h2>
+            <p class="card-subtitle">The Main Admin account is protected. Deleting a normal admin preserves all historical predictions.</p>
+        </div>
+    </div>
+
+    <div class="table-wrap">
+        <table class="data-table">
+            <thead>
+                <tr>
+                    <th>ID</th>
+                    <th>Full Name</th>
+                    <th>Username</th>
+                    <th>Email</th>
+                    <th>Role</th>
+                    <th>Status</th>
+                    <th>Created</th>
+                    <th>Last Login</th>
+                    <th>Actions</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for a in admins %}
+                <tr>
+                    <td>#{{ a.id }}</td>
+                    <td><strong>{{ a.full_name }}</strong></td>
+                    <td>@{{ a.username }}</td>
+                    <td>{{ a.email }}</td>
+                    <td>
+                        <span class="pill-badge {{ 'pill-accent' if a.role == 'main_admin' else 'pill-navy' }}">
+                            {{ "Main Admin" if a.role == "main_admin" else "Admin" }}
+                        </span>
+                    </td>
+                    <td>
+                        <span class="pill-badge {{ 'pill-safe' if a.status == 'active' else ('pill-warn' if a.status == 'pending' else 'pill-danger') }}">
+                            {{ a.status|capitalize }}
+                        </span>
+                    </td>
+                    <td>{{ a.created_at[:10] }}</td>
+                    <td>{{ a.last_login.replace("T", " ").replace("Z", "") if a.last_login else "Never" }}</td>
+                    <td>
+                        <div class="table-actions">
+                            <button type="button" class="btn btn-secondary btn-sm"
+                                onclick='openAdminDetail({{ a | tojson }})'>View</button>
+                            <button type="button" class="btn btn-secondary btn-sm"
+                                onclick='openResetPwd({{ a.id }}, {{ a.username | tojson }})'>Reset Pwd</button>
+
+                            {% if a.role != 'main_admin' and a.id != current_admin.id %}
+                                {% if a.status == 'pending' %}
+                                <form method="POST" action="{{ url_for('admin_update_status', admin_id=a.id) }}">
+                                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+                                    <input type="hidden" name="status" value="active" />
+                                    <button type="submit" class="btn btn-safe btn-sm">Approve</button>
+                                </form>
+                                {% elif a.status == 'inactive' %}
+                                <form method="POST" action="{{ url_for('admin_update_status', admin_id=a.id) }}">
+                                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+                                    <input type="hidden" name="status" value="active" />
+                                    <button type="submit" class="btn btn-safe btn-sm">Activate</button>
+                                </form>
+                                {% else %}
+                                <form method="POST" action="{{ url_for('admin_update_status', admin_id=a.id) }}" onsubmit="return confirm('Deactivate administrator {{ a.username }}? Their active sessions will be invalidated.');">
+                                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+                                    <input type="hidden" name="status" value="inactive" />
+                                    <button type="submit" class="btn btn-secondary btn-sm">Deactivate</button>
+                                </form>
+                                {% endif %}
+
+                                <form method="POST" action="{{ url_for('admin_delete', admin_id=a.id) }}" onsubmit="return confirm('Permanently delete administrator {{ a.username }}? Their historical prediction records will be preserved.');">
+                                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+                                    <button type="submit" class="btn btn-danger btn-sm">Delete</button>
+                                </form>
+                            {% else %}
+                                <span class="pill-badge">Protected</span>
+                            {% endif %}
+                        </div>
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</section>
+
+<!-- Modal: Create Admin -->
+<div id="create-admin-modal" class="modal-overlay hidden" role="dialog" aria-modal="true">
+    <div class="modal-card">
+        <div class="modal-header">
+            <h3>Create New Admin Account</h3>
+            <button type="button" class="modal-close" onclick="this.closest('.modal-overlay').classList.add('hidden')">&times;</button>
+        </div>
+        <form method="POST" action="{{ url_for('admin_create') }}" class="auth-form">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+            <div class="field">
+                <label>Full Name</label>
+                <input type="text" name="full_name" required />
+            </div>
+            <div class="field-grid">
+                <div class="field">
+                    <label>Username</label>
+                    <input type="text" name="username" required />
+                </div>
+                <div class="field">
+                    <label>Email</label>
+                    <input type="email" name="email" required />
+                </div>
+            </div>
+            <div class="field-grid">
+                <div class="field">
+                    <label>Password</label>
+                    <input type="password" name="password" placeholder="Strong password" required />
+                </div>
+                <div class="field">
+                    <label>Confirm Password</label>
+                    <input type="password" name="confirm_password" required />
+                </div>
+            </div>
+            <button type="submit" class="btn btn-primary">Create Admin</button>
+        </form>
+    </div>
+</div>
+
+<!-- Modal: Reset Admin Password -->
+<div id="reset-pwd-modal" class="modal-overlay hidden" role="dialog" aria-modal="true">
+    <div class="modal-card">
+        <div class="modal-header">
+            <h3 id="reset-pwd-title">Reset Admin Password</h3>
+            <button type="button" class="modal-close" onclick="this.closest('.modal-overlay').classList.add('hidden')">&times;</button>
+        </div>
+        <form id="reset-pwd-form" method="POST" class="auth-form">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+            <p class="small muted">No existing password is required. Resetting will invalidate all active sessions for this administrator.</p>
+            <div class="field">
+                <label>New Password</label>
+                <input type="password" name="new_password" placeholder="Min 8 chars, A-z, 0-9, !@#" required />
+            </div>
+            <div class="field">
+                <label>Confirm New Password</label>
+                <input type="password" name="confirm_password" required />
+            </div>
+            <button type="submit" class="btn btn-primary">Reset Password</button>
+        </form>
+    </div>
+</div>
+
+<!-- Modal: View Admin Details -->
+<div id="admin-detail-modal" class="modal-overlay hidden" role="dialog" aria-modal="true">
+    <div class="modal-card">
+        <div class="modal-header">
+            <h3>Administrator Details</h3>
+            <button type="button" class="modal-close" onclick="this.closest('.modal-overlay').classList.add('hidden')">&times;</button>
+        </div>
+        <div id="admin-detail-body" class="detail-grid"></div>
+    </div>
+</div>
+
+<script>
+    function openResetPwd(id, username) {
+        document.getElementById("reset-pwd-title").textContent = "Reset Password — @" + username;
+        const form = document.getElementById("reset-pwd-form");
+        form.action = "/admin-management/" + id + "/reset-password";
+        form.reset();
+        window.resetPasswordToggles?.(form);
+        document.getElementById("reset-pwd-modal").classList.remove("hidden");
+    }
+    document.querySelectorAll(".modal-overlay .modal-close").forEach((btn) => {
+        btn.addEventListener("click", () => {
+            window.resetPasswordToggles?.(btn.closest(".modal-overlay"));
+        });
+    });
+    function openAdminDetail(a) {
+        const body = document.getElementById("admin-detail-body");
+        body.innerHTML = "";
+        const items = [
+            ["Admin ID", "#" + a.id],
+            ["Full Name", a.full_name],
+            ["Username", "@" + a.username],
+            ["Email", a.email],
+            ["Role", a.role === "main_admin" ? "Main Admin" : "Admin"],
+            ["Status", a.status],
+            ["Created At (UTC)", a.created_at],
+            ["Last Login (UTC)", a.last_login || "Never"],
+            ["Active Predictions", a.prediction_count],
+        ];
+        items.forEach(([k, v]) => {
+            const box = document.createElement("div");
+            box.className = "detail-item";
+            const l = document.createElement("span");
+            l.className = "detail-label";
+            l.textContent = k;
+            const val = document.createElement("span");
+            val.className = "detail-val";
+            val.textContent = String(v);
+            box.appendChild(l);
+            box.appendChild(val);
+            body.appendChild(box);
+        });
+        document.getElementById("admin-detail-modal").classList.remove("hidden");
+    }
+</script>
+{% endblock %}

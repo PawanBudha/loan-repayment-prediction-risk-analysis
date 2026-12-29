@@ -1,0 +1,45 @@
+{% extends "auth_base.html" %}
+{% block title %}Initial Main Admin Setup{% endblock %}
+{% block auth_content %}
+<h1 class="auth-heading">Initial Main Admin Setup</h1>
+<p class="auth-subtitle">
+    One-time setup using your <code>MAIN_ADMIN_KEY</code>. This page is disabled once the Main Admin account is created.
+</p>
+
+<form method="POST" action="{{ url_for('setup_main_admin') }}" class="auth-form">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+    <div class="field">
+        <label for="full_name">Full Name <span class="req">*</span></label>
+        <input type="text" id="full_name" name="full_name" value="{{ form_data.full_name if form_data else '' }}" placeholder="Enter full name" required />
+    </div>
+    <div class="field-grid">
+        <div class="field">
+            <label for="username">Username <span class="req">*</span></label>
+            <input type="text" id="username" name="username" value="{{ form_data.username if form_data else '' }}" placeholder="3–32 characters" required />
+        </div>
+        <div class="field">
+            <label for="email">Email Address <span class="req">*</span></label>
+            <input type="email" id="email" name="email" value="{{ form_data.email if form_data else '' }}" placeholder="admin@example.com" required />
+        </div>
+    </div>
+    <div class="field-grid">
+        <div class="field">
+            <label for="password">Password <span class="req">*</span></label>
+            <input type="password" id="password" name="password" placeholder="Min 8 chars, A-z, 0-9, !@#" required />
+        </div>
+        <div class="field">
+            <label for="confirm_password">Confirm Password <span class="req">*</span></label>
+            <input type="password" id="confirm_password" name="confirm_password" placeholder="Re-enter password" required />
+        </div>
+    </div>
+    <div class="field">
+        <label for="main_admin_key">Main Admin Key <span class="req">*</span></label>
+        <input type="password" id="main_admin_key" name="main_admin_key" placeholder="Enter MAIN_ADMIN_KEY" required />
+    </div>
+    <button type="submit" class="btn btn-primary btn-block mt-1">Create Main Admin Account</button>
+</form>
+
+<div class="auth-links">
+    <a href="{{ url_for('login') }}">Back to Login</a>
+</div>
+{% endblock %}

@@ -1,0 +1,144 @@
+{
+  "saved_at": "2026-12-27T20:09:39",
+  "train_size": 178742,
+  "test_size": 76605,
+  "split_strategy": "70/30 stratified split (random_state=42)",
+  "test_default_rate": 0.11612819006592259,
+  "selected_model": "Tuned XGBoost",
+  "selected_threshold": 0.6,
+  "final_metrics": {
+    "Accuracy": 0.7892435219633184,
+    "Precision": 0.28370233335322553,
+    "Recall": 0.5343974820143885,
+    "F1-Score": 0.3706389116282696,
+    "ROC-AUC": 0.7586610226359077,
+    "PR-AUC": 0.331431206668409,
+    "Specificity": 0.8227266685374175,
+    "False Positive Rate": 0.17727333146258253,
+    "False Negative Rate": 0.46560251798561153
+  },
+  "confusion_matrix": {
+    "TN": 55706,
+    "FP": 12003,
+    "FN": 4142,
+    "TP": 4754
+  },
+  "shap_analysis_note": {
+    "sample_size": 1000,
+    "output_scale": "raw log-odds (margin)",
+    "base_value": 0.007351909764111042
+  },
+  "gb_cv_discrepancy_note": "RandomizedSearchCV best_score_ for Gradient Boosting (~0.7459) was inflated because sample_weight was routed to average_precision_score on validation folds, shifting effective positive prevalence to ~50%. Unweighted manual CV (~0.3186) is used for valid comparison with XGBoost (~0.3187).",
+  "model_comparison": [
+    {
+      "Model": "Logistic Regression",
+      "Accuracy": 0.677906141896743,
+      "Precision": 0.2203275666477595,
+      "Recall": 0.6986285971223022,
+      "F1-Score": 0.335004312203536,
+      "ROC-AUC": 0.7529313031799966,
+      "PR-AUC": 0.3115876319523044
+    },
+    {
+      "Model": "Decision Tree",
+      "Accuracy": 0.815912799425625,
+      "Precision": 0.20359826918697335,
+      "Recall": 0.20098920863309352,
+      "F1-Score": 0.2022853263943885,
+      "ROC-AUC": 0.5488471128456935,
+      "PR-AUC": 0.13370873204753667
+    },
+    {
+      "Model": "Random Forest",
+      "Accuracy": 0.8803211278637164,
+      "Precision": 0.4529737206085754,
+      "Recall": 0.14725719424460432,
+      "F1-Score": 0.22225992534781133,
+      "ROC-AUC": 0.7438843668009661,
+      "PR-AUC": 0.3035244023292559
+    },
+    {
+      "Model": "Gradient Boosting",
+      "Accuracy": 0.6909470661183996,
+      "Precision": 0.22670956766152595,
+      "Recall": 0.6890737410071942,
+      "F1-Score": 0.341171559760679,
+      "ROC-AUC": 0.7580448217302335,
+      "PR-AUC": 0.3286889197616037
+    },
+    {
+      "Model": "XGBoost",
+      "Accuracy": 0.6907643104236016,
+      "Precision": 0.22649114373405319,
+      "Recall": 0.688511690647482,
+      "F1-Score": 0.3408553382119703,
+      "ROC-AUC": 0.7580818150018526,
+      "PR-AUC": 0.3296131413887208
+    },
+    {
+      "Model": "Tuned Gradient Boosting (t=0.5)",
+      "Accuracy": 0.691547549115593,
+      "Precision": 0.22709591375541807,
+      "Recall": 0.6890737410071942,
+      "F1-Score": 0.34160884950820586,
+      "ROC-AUC": 0.7585657524062719,
+      "PR-AUC": 0.32980286367393535
+    },
+    {
+      "Model": "Tuned XGBoost (t=0.5)",
+      "Accuracy": 0.6889498074538215,
+      "Precision": 0.22579697370354046,
+      "Recall": 0.6910971223021583,
+      "F1-Score": 0.3403831247923818,
+      "ROC-AUC": 0.7586610226359077,
+      "PR-AUC": 0.331431206668409
+    },
+    {
+      "Model": "Tuned XGBoost (t=0.6, Final)",
+      "Accuracy": 0.7892435219633184,
+      "Precision": 0.28370233335322553,
+      "Recall": 0.5343974820143885,
+      "F1-Score": 0.3706389116282696,
+      "ROC-AUC": 0.7586610226359077,
+      "PR-AUC": 0.331431206668409
+    }
+  ],
+  "error_outcome_summary": [
+    {
+      "Outcome": "True Negative (TN)",
+      "Count": 55706,
+      "% of Test Set": 72.71849096012009,
+      "% of Actual Class": 82.27266685374175,
+      "% of Total Errors": 0.0,
+      "Mean Pred Prob": 0.3410422205924988,
+      "Median Pred Prob": 0.3385787010192871
+    },
+    {
+      "Outcome": "False Positive (FP)",
+      "Count": 12003,
+      "% of Test Set": 15.668690033287644,
+      "% of Actual Class": 17.727333146258253,
+      "% of Total Errors": 74.34499845153299,
+      "Mean Pred Prob": 0.7023274898529053,
+      "Median Pred Prob": 0.6888570785522461
+    },
+    {
+      "Outcome": "False Negative (FN)",
+      "Count": 4142,
+      "% of Test Set": 5.406957770380524,
+      "% of Actual Class": 46.560251798561154,
+      "% of Total Errors": 25.655001548467016,
+      "Mean Pred Prob": 0.42439645528793335,
+      "Median Pred Prob": 0.4443988502025604
+    },
+    {
+      "Outcome": "True Positive (TP)",
+      "Count": 4754,
+      "% of Test Set": 6.205861236211736,
+      "% of Actual Class": 53.43974820143885,
+      "% of Total Errors": 0.0,
+      "Mean Pred Prob": 0.7473375201225281,
+      "Median Pred Prob": 0.7410259246826172
+    }
+  ]
+}

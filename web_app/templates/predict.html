@@ -1,0 +1,286 @@
+{% extends "base.html" %}
+{% block title %}Predict Loan Risk{% endblock %}
+{% block topbar_title %}Predict Loan Risk{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <div>
+        <h1>Loan default risk prediction</h1>
+        <p>Enter all 16 borrower input features below (<code>LoanID</code> is not required). Every successful prediction is saved permanently.</p>
+    </div>
+    <div class="action-row">
+        <button type="button" id="fill-low-risk" class="btn hero-btn-primary btn-sm">Lower-risk sample</button>
+        <button type="button" id="fill-high-risk" class="btn hero-btn-outline btn-sm">Higher-risk sample</button>
+        <button type="button" id="reset-form-btn" class="btn hero-btn-outline btn-sm">Clear form</button>
+    </div>
+</div>
+
+<div id="global-alert" class="alert alert-error hidden" role="alert" aria-live="polite"></div>
+
+<div class="dashboard-grid">
+    <form id="prediction-form" class="predict-form-stack" novalidate>
+        <section class="form-card">
+            <div class="form-card-header">
+                <span class="form-step-badge">1</span>
+                <svg class="form-step-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+                <h2 class="form-card-title">Borrower profile</h2>
+            </div>
+            <div class="form-card-body">
+                <div class="field-grid">
+                    <div class="field">
+                        <label for="Age">{{ numerical_rules.Age.label }} <span class="req">*</span></label>
+                        <input type="number" id="Age" name="Age" min="{{ numerical_rules.Age.min }}" max="{{ numerical_rules.Age.max }}" step="{{ numerical_rules.Age.step }}" placeholder="{{ numerical_rules.Age.placeholder }}" required />
+                        <small class="hint">{{ numerical_rules.Age.hint }}</small>
+                        <small class="error-text" data-error-for="Age"></small>
+                    </div>
+                    <div class="field">
+                        <label for="Education">Education <span class="req">*</span></label>
+                        <select id="Education" name="Education" required>
+                            <option value="">Select education</option>
+                            {% for opt in categorical_values.Education %}
+                            <option value="{{ opt }}">{{ opt }}</option>
+                            {% endfor %}
+                        </select>
+                        <small class="error-text" data-error-for="Education"></small>
+                    </div>
+                    <div class="field">
+                        <label for="EmploymentType">Employment type <span class="req">*</span></label>
+                        <select id="EmploymentType" name="EmploymentType" required>
+                            <option value="">Select employment type</option>
+                            {% for opt in categorical_values.EmploymentType %}
+                            <option value="{{ opt }}">{{ opt }}</option>
+                            {% endfor %}
+                        </select>
+                        <small class="error-text" data-error-for="EmploymentType"></small>
+                    </div>
+                    <div class="field">
+                        <label for="MaritalStatus">Marital status <span class="req">*</span></label>
+                        <select id="MaritalStatus" name="MaritalStatus" required>
+                            <option value="">Select marital status</option>
+                            {% for opt in categorical_values.MaritalStatus %}
+                            <option value="{{ opt }}">{{ opt }}</option>
+                            {% endfor %}
+                        </select>
+                        <small class="error-text" data-error-for="MaritalStatus"></small>
+                    </div>
+                    <div class="field">
+                        <label for="MonthsEmployed">{{ numerical_rules.MonthsEmployed.label }} <span class="req">*</span></label>
+                        <input type="number" id="MonthsEmployed" name="MonthsEmployed" min="{{ numerical_rules.MonthsEmployed.min }}" max="{{ numerical_rules.MonthsEmployed.max }}" step="{{ numerical_rules.MonthsEmployed.step }}" placeholder="{{ numerical_rules.MonthsEmployed.placeholder }}" required />
+                        <small class="hint">{{ numerical_rules.MonthsEmployed.hint }}</small>
+                        <small class="error-text" data-error-for="MonthsEmployed"></small>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <section class="form-card">
+            <div class="form-card-header">
+                <span class="form-step-badge">2</span>
+                <svg class="form-step-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="5" width="20" height="14" rx="2"/><line x1="2" y1="10" x2="22" y2="10"/></svg>
+                <h2 class="form-card-title">Financial overview</h2>
+            </div>
+            <div class="form-card-body">
+                <div class="field-grid">
+                    <div class="field">
+                        <label for="Income">{{ numerical_rules.Income.label }} <span class="req">*</span></label>
+                        <input type="number" id="Income" name="Income" min="{{ numerical_rules.Income.min }}" max="{{ numerical_rules.Income.max }}" step="{{ numerical_rules.Income.step }}" placeholder="{{ numerical_rules.Income.placeholder }}" required />
+                        <small class="hint">{{ numerical_rules.Income.hint }}</small>
+                        <small class="error-text" data-error-for="Income"></small>
+                    </div>
+                    <div class="field">
+                        <label for="LoanAmount">{{ numerical_rules.LoanAmount.label }} <span class="req">*</span></label>
+                        <input type="number" id="LoanAmount" name="LoanAmount" min="{{ numerical_rules.LoanAmount.min }}" max="{{ numerical_rules.LoanAmount.max }}" step="{{ numerical_rules.LoanAmount.step }}" placeholder="{{ numerical_rules.LoanAmount.placeholder }}" required />
+                        <small class="hint">{{ numerical_rules.LoanAmount.hint }}</small>
+                        <small class="error-text" data-error-for="LoanAmount"></small>
+                    </div>
+                    <div class="field">
+                        <label for="CreditScore">{{ numerical_rules.CreditScore.label }} <span class="req">*</span></label>
+                        <input type="number" id="CreditScore" name="CreditScore" min="{{ numerical_rules.CreditScore.min }}" max="{{ numerical_rules.CreditScore.max }}" step="{{ numerical_rules.CreditScore.step }}" placeholder="{{ numerical_rules.CreditScore.placeholder }}" required />
+                        <small class="hint">{{ numerical_rules.CreditScore.hint }}</small>
+                        <small class="error-text" data-error-for="CreditScore"></small>
+                    </div>
+                    <div class="field">
+                        <label for="NumCreditLines">{{ numerical_rules.NumCreditLines.label }} <span class="req">*</span></label>
+                        <input type="number" id="NumCreditLines" name="NumCreditLines" min="{{ numerical_rules.NumCreditLines.min }}" max="{{ numerical_rules.NumCreditLines.max }}" step="{{ numerical_rules.NumCreditLines.step }}" placeholder="{{ numerical_rules.NumCreditLines.placeholder }}" required />
+                        <small class="hint">{{ numerical_rules.NumCreditLines.hint }}</small>
+                        <small class="error-text" data-error-for="NumCreditLines"></small>
+                    </div>
+                    <div class="field">
+                        <label for="DTIRatio">{{ numerical_rules.DTIRatio.label }} <span class="req">*</span></label>
+                        <input type="number" id="DTIRatio" name="DTIRatio" min="{{ numerical_rules.DTIRatio.min }}" max="{{ numerical_rules.DTIRatio.max }}" step="{{ numerical_rules.DTIRatio.step }}" placeholder="{{ numerical_rules.DTIRatio.placeholder }}" required />
+                        <small class="hint">{{ numerical_rules.DTIRatio.hint }}</small>
+                        <small class="error-text" data-error-for="DTIRatio"></small>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <section class="form-card">
+            <div class="form-card-header">
+                <span class="form-step-badge">3</span>
+                <svg class="form-step-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>
+                <h2 class="form-card-title">Loan terms &amp; purpose</h2>
+            </div>
+            <div class="form-card-body">
+                <div class="field-grid">
+                    <div class="field">
+                        <label for="InterestRate">{{ numerical_rules.InterestRate.label }} <span class="req">*</span></label>
+                        <input type="number" id="InterestRate" name="InterestRate" min="{{ numerical_rules.InterestRate.min }}" max="{{ numerical_rules.InterestRate.max }}" step="{{ numerical_rules.InterestRate.step }}" placeholder="{{ numerical_rules.InterestRate.placeholder }}" required />
+                        <small class="hint">{{ numerical_rules.InterestRate.hint }}</small>
+                        <small class="error-text" data-error-for="InterestRate"></small>
+                    </div>
+                    <div class="field">
+                        <label for="LoanTerm">{{ numerical_rules.LoanTerm.label }} <span class="req">*</span></label>
+                        <select id="LoanTerm" name="LoanTerm" required>
+                            <option value="">Select loan term</option>
+                            {% for term in numerical_rules.LoanTerm.allowed_values %}
+                            <option value="{{ term }}">{{ term }} months</option>
+                            {% endfor %}
+                        </select>
+                        <small class="hint">{{ numerical_rules.LoanTerm.hint }}</small>
+                        <small class="error-text" data-error-for="LoanTerm"></small>
+                    </div>
+                    <div class="field">
+                        <label for="LoanPurpose">Loan purpose <span class="req">*</span></label>
+                        <select id="LoanPurpose" name="LoanPurpose" required>
+                            <option value="">Select loan purpose</option>
+                            {% for opt in categorical_values.LoanPurpose %}
+                            <option value="{{ opt }}">{{ opt }}</option>
+                            {% endfor %}
+                        </select>
+                        <small class="error-text" data-error-for="LoanPurpose"></small>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <section class="form-card">
+            <div class="form-card-header">
+                <span class="form-step-badge">4</span>
+                <svg class="form-step-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10"/><path d="m9 12 2 2 4-4"/></svg>
+                <h2 class="form-card-title">Additional indicators</h2>
+            </div>
+            <div class="form-card-body">
+                <div class="field-grid field-grid-3">
+                    <div class="field">
+                        <label for="HasMortgage">Has mortgage <span class="req">*</span></label>
+                        <select id="HasMortgage" name="HasMortgage" required>
+                            <option value="">Select</option>
+                            {% for opt in categorical_values.HasMortgage %}
+                            <option value="{{ opt }}">{{ opt }}</option>
+                            {% endfor %}
+                        </select>
+                        <small class="error-text" data-error-for="HasMortgage"></small>
+                    </div>
+                    <div class="field">
+                        <label for="HasDependents">Has dependents <span class="req">*</span></label>
+                        <select id="HasDependents" name="HasDependents" required>
+                            <option value="">Select</option>
+                            {% for opt in categorical_values.HasDependents %}
+                            <option value="{{ opt }}">{{ opt }}</option>
+                            {% endfor %}
+                        </select>
+                        <small class="error-text" data-error-for="HasDependents"></small>
+                    </div>
+                    <div class="field">
+                        <label for="HasCoSigner">Has co-signer <span class="req">*</span></label>
+                        <select id="HasCoSigner" name="HasCoSigner" required>
+                            <option value="">Select</option>
+                            {% for opt in categorical_values.HasCoSigner %}
+                            <option value="{{ opt }}">{{ opt }}</option>
+                            {% endfor %}
+                        </select>
+                        <small class="error-text" data-error-for="HasCoSigner"></small>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <div class="predict-action-bar">
+            <p class="small muted form-note">
+                <strong>Scale note:</strong> Dataset currency is undocumented. Enter <code>Income</code> and <code>LoanAmount</code> in the raw training scale.
+            </p>
+            <button type="submit" id="submit-btn" class="btn btn-primary">
+                <span id="submit-text">Predict &amp; save result</span>
+                <span id="submit-spinner" class="spinner hidden" aria-hidden="true"></span>
+            </button>
+        </div>
+    </form>
+
+    <aside class="result-card" aria-live="polite">
+        <div class="card-header">
+            <h2 class="card-title">Prediction result</h2>
+            <span class="pill-badge">Threshold {{ "%.2f"|format(model_metrics.threshold) }}</span>
+        </div>
+
+        <div id="result-placeholder" class="result-placeholder">
+            <div class="placeholder-circle">?</div>
+            <h3>Ready for prediction</h3>
+            <p class="small muted">Complete all 16 fields to view the predicted class, risk score meter, interpretation, and saved record ID.</p>
+        </div>
+
+        <div id="result-loading" class="result-loading hidden">
+            <div class="loading-ring"></div>
+            <p>Running model pipeline and saving prediction...</p>
+        </div>
+
+        <div id="result-content" class="hidden">
+            <div id="result-banner" class="result-banner">
+                <span class="result-kicker">Predicted class (threshold = {{ "%.2f"|format(model_metrics.threshold) }})</span>
+                <div class="result-label-row">
+                    <span id="result-class-icon" aria-hidden="true"></span>
+                    <div id="result-label" class="result-label">—</div>
+                </div>
+                <div class="result-meta-row">
+                    <span id="result-risk-level" class="risk-badge risk-low">—</span>
+                    <span id="result-pred-id" class="small"></span>
+                </div>
+            </div>
+
+            <div class="score-block">
+                <div class="score-header">
+                    <span>Model risk score (uncalibrated)</span>
+                    <strong id="result-score-pct">0.00%</strong>
+                </div>
+                <div class="meter-track" role="progressbar" aria-valuemin="0" aria-valuemax="100" id="score-meter-aria">
+                    <div id="score-meter-fill" class="meter-fill"></div>
+                    <div class="threshold-marker" style="left:{{ threshold_pct }}%;">
+                        <span class="threshold-label">{{ threshold_pct }}%</span>
+                    </div>
+                </div>
+                <div class="meter-ticks" aria-hidden="true">
+                    <span>0% Lower</span>
+                    <span>40% Mod.</span>
+                    <span>60% Elev.</span>
+                    <span>75% High</span>
+                    <span>100%</span>
+                </div>
+                <p id="calibration-note" class="small muted mt-1"></p>
+            </div>
+
+            <div class="interpretation-box">
+                <h4>Risk interpretation</h4>
+                <p id="risk-summary"></p>
+                <h4>Recommended next step</h4>
+                <p id="risk-guidance"></p>
+            </div>
+
+            <div class="alert alert-warning small">
+                <span><strong>Disclaimer:</strong> <span id="result-disclaimer"></span></span>
+            </div>
+        </div>
+    </aside>
+</div>
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+    window.PREDICT_CONFIG = {
+        csrfToken: {{ csrf_token() | tojson }},
+        threshold: {{ model_metrics.threshold | tojson }},
+        numericalRules: {{ numerical_rules | tojson }},
+        categoricalValues: {{ categorical_values | tojson }}
+    };
+</script>
+<script src="{{ url_for('static', filename='js/predict.js') }}"></script>
+{% endblock %}

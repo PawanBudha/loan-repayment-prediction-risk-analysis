@@ -1,0 +1,28 @@
+.env
+loan_predictions.db
+loan_predictions.db-journal
+loan_predictions.db-wal
+loan_predictions.db-shm
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+# Jupyter checkpoints
+.ipynb_checkpoints/
+
+# Backup files
+backups/
+
+# Raw dataset
+loan_default_npr.csv
+
+# Python environment files
+.env.*
+!.env.example
+
+# SQLite database variants
+*.sqlite
+*.sqlite3
+
+# Log files
+*.log

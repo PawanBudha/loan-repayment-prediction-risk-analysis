@@ -1,0 +1,181 @@
+{% extends "base.html" %}
+{% block title %}Profile{% endblock %}
+{% block topbar_title %}Admin Profile{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <div>
+        <h1>Profile</h1>
+        <p>View your account details, update your name or email, change your password, or manage account deletion.</p>
+    </div>
+</div>
+
+<section class="card mb-2">
+    <div class="profile-header-row">
+        <div class="avatar avatar-lg">{{ admin_info.full_name[0]|upper }}</div>
+        <div class="profile-meta">
+            <h2>{{ admin_info.full_name }}</h2>
+            <p class="small muted mb-1">@{{ admin_info.username }} · {{ admin_info.email }}</p>
+            <div class="action-row">
+                <span class="pill-badge {{ 'pill-accent' if admin_info.role == 'main_admin' else 'pill-navy' }}">
+                    {{ "Main Admin (Super Admin)" if admin_info.role == "main_admin" else "Admin" }}
+                </span>
+                <span class="pill-badge pill-safe">Status: {{ admin_info.status|capitalize }}</span>
+                <span class="pill-badge">Predictions Made: {{ my_summary.total }}</span>
+            </div>
+        </div>
+        <div class="small muted profile-timestamps">
+            <div><strong>Created:</strong> {{ admin_info.created_at.replace("T", " ").replace("Z", "") }} UTC</div>
+            <div><strong>Last Login:</strong> {{ admin_info.last_login.replace("T", " ").replace("Z", "") ~ " UTC" if admin_info.last_login else "First session" }}</div>
+        </div>
+    </div>
+</section>
+
+<div class="two-col-grid mb-2">
+    <section class="form-card">
+        <div class="form-card-header">
+            <span class="form-step-badge">1</span>
+            <svg class="form-step-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+            <h3 class="form-card-title">Update profile information</h3>
+        </div>
+        <div class="form-card-body">
+            <p class="card-subtitle mb-2">Username and role cannot be changed for security reasons.</p>
+
+        <form method="POST" action="{{ url_for('profile') }}" class="auth-form">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+            <input type="hidden" name="action" value="update_profile" />
+            <div class="field">
+                <label for="full_name">Full Name</label>
+                <input type="text" id="full_name" name="full_name" value="{{ admin_info.full_name }}" required />
+            </div>
+            <div class="field">
+                <label for="username_ro">Username (Read-only)</label>
+                <input type="text" id="username_ro" value="{{ admin_info.username }}" disabled />
+            </div>
+            <div class="field">
+                <label for="email">Email Address</label>
+                <input type="email" id="email" name="email" value="{{ admin_info.email }}" required />
+            </div>
+            <div class="field">
+                <label for="role_ro">Role (Read-only)</label>
+                <input type="text" id="role_ro" value="{{ 'Main Admin' if admin_info.role == 'main_admin' else 'Admin' }}" disabled />
+            </div>
+            <button type="submit" class="btn btn-primary">Save Profile Changes</button>
+        </form>
+        </div>
+    </section>
+
+    <section class="form-card">
+        <div class="form-card-header">
+            <span class="form-step-badge">2</span>
+            <svg class="form-step-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+            <h3 class="form-card-title">Change password</h3>
+        </div>
+        <div class="form-card-body">
+            <p class="card-subtitle mb-2">Changing your password invalidates previous sessions on other devices.</p>
+
+        <form method="POST" action="{{ url_for('profile') }}" class="auth-form">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+            <input type="hidden" name="action" value="change_password" />
+            <div class="field">
+                <label for="current_password">Current Password</label>
+                <input type="password" id="current_password" name="current_password" required />
+            </div>
+            <div class="field">
+                <label for="new_password">New Password</label>
+                <input type="password" id="new_password" name="new_password" placeholder="Min 8 chars, A-z, 0-9, !@#" required />
+            </div>
+            <div class="field">
+                <label for="confirm_password">Confirm New Password</label>
+                <input type="password" id="confirm_password" name="confirm_password" required />
+            </div>
+            <button type="submit" class="btn btn-primary">Update Password</button>
+        </form>
+        </div>
+    </section>
+</div>
+
+<!-- Danger Zone: Account Deletion -->
+<section class="card danger-zone-card">
+    <div class="switch-row">
+        <div>
+            <h3 class="card-title">Danger Zone — Delete Account</h3>
+            {% if admin_info.role == "main_admin" %}
+            <p class="card-subtitle">
+                The Main Admin account is protected and cannot be deleted because the system requires one active Main Admin identity.
+                You can continue managing and deleting normal administrator accounts from Admin Management.
+            </p>
+            {% else %}
+            <p class="card-subtitle">
+                Permanently delete your administrator account. This action cannot be undone.
+                Historical prediction records you created will remain preserved in the system.
+            </p>
+            {% endif %}
+        </div>
+        {% if admin_info.role == "main_admin" %}
+        <span class="pill-badge pill-warn">Protected Account</span>
+        {% else %}
+        <button type="button" class="btn btn-danger" id="open-delete-account-modal">
+            Delete Account
+        </button>
+        {% endif %}
+    </div>
+</section>
+
+{% if admin_info.role != "main_admin" %}
+<!-- Confirm Account Deletion Modal -->
+<div id="delete-account-modal" class="modal-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="delete-account-title">
+    <div class="modal-card modal-card-sm">
+        <div class="modal-header">
+            <h3 id="delete-account-title">Confirm Account Deletion</h3>
+            <button type="button" class="modal-close" data-close-delete-account aria-label="Close">&times;</button>
+        </div>
+        <p class="muted small mb-2">
+            This action is <strong>permanent</strong> and cannot be undone. Your account will be deleted and you will be logged out immediately.
+            Existing prediction history will be preserved with your creator snapshot intact.
+        </p>
+        <form id="delete-account-form" method="POST" action="{{ url_for('delete_own_account') }}" class="auth-form">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+            <div class="field">
+                <label for="delete_confirm_password">Enter Current Password to Confirm <span class="req">*</span></label>
+                <input type="password" id="delete_confirm_password" name="confirm_password" placeholder="Enter your current password" required />
+            </div>
+            <div class="modal-actions mt-1">
+                <button type="button" class="btn btn-secondary" data-close-delete-account>Cancel</button>
+                <button type="submit" class="btn btn-danger">Permanently Delete</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<script>
+    document.addEventListener("DOMContentLoaded", () => {
+        const modal = document.getElementById("delete-account-modal");
+        const openBtn = document.getElementById("open-delete-account-modal");
+        const form = document.getElementById("delete-account-form");
+
+        function closeDeleteModal() {
+            modal.classList.add("hidden");
+            form.reset();
+            window.resetPasswordToggles?.(form);
+        }
+
+        openBtn?.addEventListener("click", () => {
+            form.reset();
+            window.resetPasswordToggles?.(form);
+            modal.classList.remove("hidden");
+            document.getElementById("delete_confirm_password")?.focus();
+        });
+        document.querySelectorAll("[data-close-delete-account]").forEach((btn) => {
+            btn.addEventListener("click", closeDeleteModal);
+        });
+        modal?.addEventListener("click", (e) => {
+            if (e.target === modal) closeDeleteModal();
+        });
+        document.addEventListener("keydown", (e) => {
+            if (e.key === "Escape" && !modal.classList.contains("hidden")) closeDeleteModal();
+        });
+    });
+</script>
+{% endif %}
+{% endblock %}

@@ -1,0 +1,146 @@
+{
+  "saved_at": "2026-12-27T20:09:39",
+  "source_notebook": "Loan_Repayment_Prediction_Final.ipynb",
+  "dataset_file": "loan_default_npr.csv",
+  "selected_model_name": "Tuned XGBoost",
+  "best_hyperparameters": {
+    "subsample": 0.7,
+    "n_estimators": 100,
+    "max_depth": 2,
+    "learning_rate": 0.2,
+    "colsample_bytree": 0.8
+  },
+  "scale_pos_weight": 7.61116731704967,
+  "selected_threshold": 0.6,
+  "target_column": "Default",
+  "target_mapping": {
+    "0": "No Default",
+    "1": "Default"
+  },
+  "excluded_columns": [
+    "LoanID"
+  ],
+  "raw_input_features": [
+    "Age",
+    "Income",
+    "LoanAmount",
+    "CreditScore",
+    "MonthsEmployed",
+    "NumCreditLines",
+    "InterestRate",
+    "LoanTerm",
+    "DTIRatio",
+    "Education",
+    "EmploymentType",
+    "MaritalStatus",
+    "HasMortgage",
+    "HasDependents",
+    "LoanPurpose",
+    "HasCoSigner"
+  ],
+  "numerical_features": [
+    "Age",
+    "Income",
+    "LoanAmount",
+    "CreditScore",
+    "MonthsEmployed",
+    "NumCreditLines",
+    "InterestRate",
+    "LoanTerm",
+    "DTIRatio"
+  ],
+  "categorical_features": [
+    "Education",
+    "EmploymentType",
+    "MaritalStatus",
+    "HasMortgage",
+    "HasDependents",
+    "LoanPurpose",
+    "HasCoSigner"
+  ],
+  "binary_features": [
+    "HasMortgage",
+    "HasDependents",
+    "HasCoSigner"
+  ],
+  "multi_class_features": [
+    "Education",
+    "EmploymentType",
+    "MaritalStatus",
+    "LoanPurpose"
+  ],
+  "categorical_unique_values": {
+    "Education": [
+      "Bachelor's",
+      "High School",
+      "Master's",
+      "PhD"
+    ],
+    "EmploymentType": [
+      "Full-time",
+      "Part-time",
+      "Self-employed",
+      "Unemployed"
+    ],
+    "MaritalStatus": [
+      "Divorced",
+      "Married",
+      "Single"
+    ],
+    "HasMortgage": [
+      "No",
+      "Yes"
+    ],
+    "HasDependents": [
+      "No",
+      "Yes"
+    ],
+    "LoanPurpose": [
+      "Auto",
+      "Business",
+      "Education",
+      "Home",
+      "Other"
+    ],
+    "HasCoSigner": [
+      "No",
+      "Yes"
+    ]
+  },
+  "encoded_feature_names": [
+    "num__Age",
+    "num__Income",
+    "num__LoanAmount",
+    "num__CreditScore",
+    "num__MonthsEmployed",
+    "num__NumCreditLines",
+    "num__InterestRate",
+    "num__LoanTerm",
+    "num__DTIRatio",
+    "cat__Education_Bachelor's",
+    "cat__Education_High School",
+    "cat__Education_Master's",
+    "cat__Education_PhD",
+    "cat__EmploymentType_Full-time",
+    "cat__EmploymentType_Part-time",
+    "cat__EmploymentType_Self-employed",
+    "cat__EmploymentType_Unemployed",
+    "cat__MaritalStatus_Divorced",
+    "cat__MaritalStatus_Married",
+    "cat__MaritalStatus_Single",
+    "cat__HasMortgage_No",
+    "cat__HasMortgage_Yes",
+    "cat__HasDependents_No",
+    "cat__HasDependents_Yes",
+    "cat__LoanPurpose_Auto",
+    "cat__LoanPurpose_Business",
+    "cat__LoanPurpose_Education",
+    "cat__LoanPurpose_Home",
+    "cat__LoanPurpose_Other",
+    "cat__HasCoSigner_No",
+    "cat__HasCoSigner_Yes"
+  ],
+  "encoded_feature_count": 31,
+  "currency_unit_disclaimer": "Original dataset currency, institution, and geographic origin cannot be verified from project documentation. Median LoanAmount (18,814,510) is ~228x median Income (82,466); no currency assumption is made.",
+  "academic_prototype_notice": "Academic research and decision-support prototype only; not an automated loan approval or rejection system."
+}

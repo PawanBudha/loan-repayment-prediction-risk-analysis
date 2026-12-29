@@ -1,0 +1,178 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>{% block title %}Loan Risk Studio{% endblock %}</title>
+    <script>
+        (function () {
+            try {
+                var t = localStorage.getItem("lr_theme");
+                document.documentElement.setAttribute("data-theme", t === "dark" ? "dark" : "light");
+            } catch (e) {
+                document.documentElement.setAttribute("data-theme", "light");
+            }
+        })();
+    </script>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}" />
+    {% block extra_head %}{% endblock %}
+</head>
+<body>
+<div class="app-shell">
+    <div id="sidebar-backdrop" class="sidebar-backdrop" aria-hidden="true"></div>
+
+    <!-- Slide-Out Navigation Drawer (Opened via Hamburger Menu on all viewports) -->
+    <aside id="sidebar" class="sidebar" aria-label="Navigation menu" aria-hidden="true">
+        <div class="drawer-header">
+            <a href="{{ url_for('home') }}" class="sidebar-brand">
+                <div class="brand-mark" aria-hidden="true">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M12 2L4 6v6c0 5.25 3.4 9.74 8 11 4.6-1.26 8-5.75 8-11V6l-8-4z"/>
+                        <path d="m9 12 2 2 4-4"/>
+                    </svg>
+                </div>
+                <div>
+                    <span class="brand-name">Loan Risk Studio</span>
+                    <span class="brand-tag">Admin Workspace</span>
+                </div>
+            </a>
+            <button type="button" id="drawer-close" class="drawer-close" aria-label="Close navigation menu">&times;</button>
+        </div>
+
+        <nav class="sidebar-nav">
+            <span class="nav-section-label">Menu</span>
+            <a href="{{ url_for('home') }}" class="nav-link {% if active_page == 'home' %}active{% endif %}">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>
+                <span>Home</span>
+            </a>
+            <a href="{{ url_for('predict_page') }}" class="nav-link {% if active_page == 'predict' %}active{% endif %}">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><circle cx="12" cy="12" r="10"/><path d="M12 8v4l3 3"/></svg>
+                <span>Predict Loan Risk</span>
+            </a>
+            <a href="{{ url_for('history') }}" class="nav-link {% if active_page == 'history' %}active{% endif %}">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="8" y1="13" x2="16" y2="13"/><line x1="8" y1="17" x2="14" y2="17"/></svg>
+                <span>Prediction History</span>
+            </a>
+            <a href="{{ url_for('analytics') }}" class="nav-link {% if active_page == 'analytics' %}active{% endif %}">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg>
+                <span>Analytics Dashboard</span>
+            </a>
+
+            <span class="nav-section-label">Account</span>
+            <a href="{{ url_for('profile') }}" class="nav-link {% if active_page == 'profile' %}active{% endif %}">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+                <span>Profile</span>
+            </a>
+            {% if current_admin and current_admin.role == 'main_admin' %}
+            <a href="{{ url_for('admin_management') }}" class="nav-link {% if active_page == 'admin_management' %}active{% endif %}">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+                <span>Admin Management</span>
+            </a>
+            {% endif %}
+        </nav>
+
+        <div class="sidebar-footer">
+            {% if current_admin %}
+            <div class="sidebar-user">
+                <div class="avatar">{{ current_admin.full_name[0]|upper }}</div>
+                <div>
+                    <span class="user-name">{{ current_admin.full_name }}</span>
+                    <span class="user-role">
+                        {{ "Main Admin" if current_admin.role == "main_admin" else "Admin" }}
+                    </span>
+                </div>
+            </div>
+            <button type="button" class="btn btn-secondary btn-sm btn-block" data-open-logout>
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>
+                Logout
+            </button>
+            {% endif %}
+        </div>
+    </aside>
+
+    <!-- Main Full-Width Workspace -->
+    <div class="main-area">
+        <header class="topbar">
+            <div class="topbar-left">
+                <!-- Always-visible Three-Line Hamburger Menu Button -->
+                <button type="button" id="menu-toggle" class="menu-toggle" aria-label="Open navigation menu" aria-expanded="false" aria-controls="sidebar">
+                    <span class="hamburger-lines" aria-hidden="true">
+                        <span></span>
+                        <span></span>
+                        <span></span>
+                    </span>
+                </button>
+                <h2 class="topbar-title">{% block topbar_title %}Dashboard{% endblock %}</h2>
+            </div>
+
+            <div class="topbar-right">
+                {% if active_page != 'predict' %}
+                <span class="pill-badge pill-navy topbar-hide-sm">Threshold {{ "%.2f"|format(model_metrics.threshold) }}</span>
+                {% endif %}
+                <!-- Lamp-Style Animated Light / Dark Toggle -->
+                <button type="button" class="lamp-toggle" data-theme-toggle aria-label="Switch to Dark Mode" title="Switch to Dark Mode">
+                    <span class="lamp-glow" aria-hidden="true"></span>
+                    <svg class="lamp-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <path class="lamp-bulb" d="M15 14c.2-1 .7-1.7 1.5-2.5 1-.9 1.5-2.2 1.5-3.5A6 6 0 0 0 6 8c0 1 .2 2.2 1.5 3.5.7.7 1.3 1.5 1.5 2.5"/>
+                        <path d="M9 18h6"/>
+                        <path d="M10 22h4"/>
+                        <g class="lamp-rays">
+                            <line x1="12" y1="0.8" x2="12" y2="2.2"/>
+                            <line x1="4.2" y1="4.2" x2="5.2" y2="5.2"/>
+                            <line x1="19.8" y1="4.2" x2="18.8" y2="5.2"/>
+                            <line x1="1.6" y1="10" x2="3.1" y2="10"/>
+                            <line x1="20.9" y1="10" x2="22.4" y2="10"/>
+                        </g>
+                    </svg>
+                </button>
+            </div>
+        </header>
+
+        <main class="page-content">
+            {% with messages = get_flashed_messages(with_categories=true) %}
+            {% if messages %}
+            <div class="flash-stack" role="status" aria-live="polite">
+                {% for category, msg in messages %}
+                <div class="alert alert-{{ category }}">
+                    <span>{{ msg }}</span>
+                    <button type="button" class="alert-close" aria-label="Close alert">&times;</button>
+                </div>
+                {% endfor %}
+            </div>
+            {% endif %}
+            {% endwith %}
+
+            {% block content %}{% endblock %}
+        </main>
+    </div>
+</div>
+
+<!-- Logout Confirmation Modal -->
+{% if current_admin %}
+<div id="logout-modal" class="modal-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="logout-modal-title">
+    <div class="modal-card modal-card-sm">
+        <div class="modal-header">
+            <h3 id="logout-modal-title">Confirm Logout</h3>
+            <button type="button" class="modal-close" data-close-logout aria-label="Close">&times;</button>
+        </div>
+        <p class="muted mb-3">
+            Are you sure you want to log out of your account?
+        </p>
+        <div class="modal-actions">
+            <button type="button" class="btn btn-secondary" data-close-logout>Cancel</button>
+            <form method="POST" action="{{ url_for('logout') }}" style="margin:0;">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+                <button type="submit" class="btn btn-danger">Logout</button>
+            </form>
+        </div>
+    </div>
+</div>
+{% endif %}
+
+<script src="{{ url_for('static', filename='js/theme.js') }}"></script>
+{% block extra_scripts %}{% endblock %}
+</body>
+</html>

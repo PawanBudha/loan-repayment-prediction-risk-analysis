@@ -1,0 +1,146 @@
+{% extends "base.html" %}
+{% block title %}Analytics Dashboard{% endblock %}
+{% block topbar_title %}System Prediction Analytics{% endblock %}
+
+{% block extra_head %}
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js" defer></script>
+{% endblock %}
+
+{% block content %}
+<div id="analytics-root">
+    <div class="page-header">
+        <div>
+            <h1>System Prediction Analytics</h1>
+            <p>Statistics are calculated solely from stored system predictions — not actual real-world default rates.</p>
+        </div>
+        <div class="analytics-controls">
+            <div class="range-pills" role="group" aria-label="Date range filter">
+                <button type="button" class="range-pill" data-range="today">Today</button>
+                <button type="button" class="range-pill" data-range="7d">Last 7 Days</button>
+                <button type="button" class="range-pill" data-range="30d">Last 30 Days</button>
+                <button type="button" class="range-pill active" data-range="all">All Time</button>
+            </div>
+            {% if current_admin.role == "main_admin" %}
+            <select id="analytics-admin-filter" aria-label="Filter analytics by admin" class="select-compact">
+                <option value="">All Admins</option>
+                {% for a in admins_list %}
+                <option value="{{ a.id }}">{{ a.full_name }} (@{{ a.username }})</option>
+                {% endfor %}
+                <option value="deleted">Deleted Admins</option>
+            </select>
+            {% endif %}
+        </div>
+    </div>
+
+    <div id="chartjs-warning" class="alert alert-warning hidden mb-2">
+        <span>Chart.js could not be loaded (offline environment). Summary cards remain updated from the live database.</span>
+    </div>
+
+    <div class="kpi-grid kpi-grid-6">
+        <div class="kpi-card kpi-card-primary">
+            <span class="kpi-label">Total Predictions</span>
+            <span id="kpi-total" class="kpi-value">0</span>
+        </div>
+        <div class="kpi-card">
+            <span class="kpi-label">Default Predictions</span>
+            <span id="kpi-defaults" class="kpi-value">0</span>
+        </div>
+        <div class="kpi-card">
+            <span class="kpi-label">No Default</span>
+            <span id="kpi-no-defaults" class="kpi-value">0</span>
+        </div>
+        <div class="kpi-card">
+            <span class="kpi-label">Default %</span>
+            <span id="kpi-default-pct" class="kpi-value">0.00%</span>
+        </div>
+        <div class="kpi-card">
+            <span class="kpi-label">Avg Model Score</span>
+            <span id="kpi-avg-score" class="kpi-value">0.00%</span>
+        </div>
+        <div class="kpi-card kpi-alert">
+            <span class="kpi-label">High Risk Cases</span>
+            <span id="kpi-high-risk" class="kpi-value">0</span>
+        </div>
+    </div>
+
+    <div id="analytics-empty" class="card empty-state hidden">
+        <p>No prediction records match the selected filter. Try a different date range or run a new prediction.</p>
+    </div>
+
+    <div id="charts-wrapper" class="chart-grid">
+        <div class="card">
+            <div class="card-header">
+                <div>
+                    <h3 class="card-title">1. Default vs No Default</h3>
+                    <p class="card-subtitle">Doughnut Chart · Threshold {{ "%.2f"|format(model_metrics.threshold) }}</p>
+                </div>
+            </div>
+            <div class="chart-box"><canvas id="chart-class-doughnut"></canvas></div>
+        </div>
+
+        <div class="card">
+            <div class="card-header">
+                <div>
+                    <h3 class="card-title">2. Daily Prediction Trend</h3>
+                    <p class="card-subtitle">Line Chart · Daily prediction volume</p>
+                </div>
+            </div>
+            <div class="chart-box"><canvas id="chart-daily-line"></canvas></div>
+        </div>
+
+        <div class="card">
+            <div class="card-header">
+                <div>
+                    <h3 class="card-title">3. Risk Category Distribution</h3>
+                    <p class="card-subtitle">Bar Chart · Count by category</p>
+                </div>
+            </div>
+            <div class="chart-box"><canvas id="chart-risk-bar"></canvas></div>
+        </div>
+
+        <div class="card">
+            <div class="card-header">
+                <div>
+                    <h3 class="card-title">4. Risk Score Distribution</h3>
+                    <p class="card-subtitle">Histogram · 10% uncalibrated score bins</p>
+                </div>
+            </div>
+            <div class="chart-box"><canvas id="chart-score-hist"></canvas></div>
+        </div>
+
+        <div class="card">
+            <div class="card-header">
+                <div>
+                    <h3 class="card-title">5. Monthly Prediction Activity</h3>
+                    <p class="card-subtitle">Bar Chart · Volume by month</p>
+                </div>
+            </div>
+            <div class="chart-box"><canvas id="chart-monthly-bar"></canvas></div>
+        </div>
+
+        <div class="card">
+            <div class="card-header">
+                <div>
+                    <h3 class="card-title">6. Risk Category Percentage</h3>
+                    <p class="card-subtitle">Pie Chart · Proportion share</p>
+                </div>
+            </div>
+            <div class="chart-box"><canvas id="chart-risk-pie"></canvas></div>
+        </div>
+
+        <div class="card chart-card-wide">
+            <div class="card-header">
+                <div>
+                    <h3 class="card-title">7. Default vs No Default Trend</h3>
+                    <p class="card-subtitle">Stacked Bar Chart · Daily class breakdown</p>
+                </div>
+            </div>
+            <div class="chart-box chart-box-tall"><canvas id="chart-stacked-bar"></canvas></div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_scripts %}
+<script src="{{ url_for('static', filename='js/analytics.js') }}"></script>
+{% endblock %}
