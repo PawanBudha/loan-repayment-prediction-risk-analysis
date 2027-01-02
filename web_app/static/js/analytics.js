@@ -7,6 +7,7 @@ document.addEventListener("DOMContentLoaded", () => {
     let currentRange = "all";
     let currentAdminId = "";
     let lastData = null;
+    let fetchSeq = 0;
     const chartInstances = {};
 
     const rangeButtons = document.querySelectorAll("[data-range]");
@@ -324,12 +325,19 @@ document.addEventListener("DOMContentLoaded", () => {
     }
 
     async function fetchAnalytics() {
-        const params = new URLSearchParams({ range: currentRange });
+        const seq = ++fetchSeq;
+        const params = new URLSearchParams({ range: currentRange, _ts: String(Date.now()) });
         if (currentAdminId) params.set("admin_id", currentAdminId);
         try {
-            const resp = await fetch(`/api/analytics?${params.toString()}`);
+            const resp = await fetch(`/api/analytics?${params.toString()}`, {
+                method: "GET",
+                cache: "no-store",
+                headers: { "Cache-Control": "no-cache" },
+            });
+            if (seq !== fetchSeq) return;
             const data = await resp.json();
-            if (!resp.ok || !data.ok) return;
+            if (seq !== fetchSeq) return;
+            if (!resp.ok || !data || !data.ok) return;
             lastData = data;
             updateCards(data.summary);
 
@@ -361,6 +369,17 @@ document.addEventListener("DOMContentLoaded", () => {
     adminSelect?.addEventListener("change", () => {
         currentAdminId = adminSelect.value;
         fetchAnalytics();
+    });
+
+    // Always re-fetch fresh DB counts on bfcache restore, tab focus, or cross-tab delete
+    window.addEventListener("pageshow", (event) => {
+        if (event.persisted) fetchAnalytics();
+    });
+    document.addEventListener("visibilitychange", () => {
+        if (!document.hidden) fetchAnalytics();
+    });
+    window.addEventListener("storage", (event) => {
+        if (event.key === "lr_predictions_updated_at") fetchAnalytics();
     });
 
     window.addEventListener("themechange", () => {

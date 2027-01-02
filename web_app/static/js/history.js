@@ -7,6 +7,7 @@ document.addEventListener("DOMContentLoaded", () => {
     const alertEl = document.getElementById("history-alert");
     const totalCountEl = document.getElementById("history-total-count");
     const pageTotalEl = document.getElementById("history-page-total");
+    const clearAllCountEl = document.getElementById("clear-all-count");
     const clearBtn = document.getElementById("clear-history-btn");
 
     const deleteOneModal = document.getElementById("delete-one-modal");
@@ -24,11 +25,18 @@ document.addEventListener("DOMContentLoaded", () => {
         alertEl.textContent = message;
     }
 
+    function notifyAnalyticsChanged() {
+        try {
+            localStorage.setItem("lr_predictions_updated_at", String(Date.now()));
+        } catch (_e) {}
+    }
+
     function updateTotals(nextTotal) {
         currentTotal = Math.max(0, Number(nextTotal || 0));
         const formatted = currentTotal.toLocaleString();
         if (totalCountEl) totalCountEl.textContent = formatted;
         if (pageTotalEl) pageTotalEl.textContent = formatted;
+        if (clearAllCountEl) clearAllCountEl.textContent = formatted;
         if (clearBtn) clearBtn.disabled = currentTotal === 0;
     }
 
@@ -236,6 +244,7 @@ document.addEventListener("DOMContentLoaded", () => {
             const row = document.querySelector(`[data-delete-prediction="${predId}"]`)?.closest("tr");
             if (row) row.remove();
             updateTotals(currentTotal - 1);
+            notifyAnalyticsChanged();
             closeDeleteOneModal();
             showEmptyStateIfNoRows();
             showAlert(data.message || `Prediction #${predId} deleted.`, "success");
@@ -273,9 +282,10 @@ document.addEventListener("DOMContentLoaded", () => {
             const tbody = document.querySelector(".data-table tbody");
             if (tbody) tbody.innerHTML = "";
             updateTotals(0);
+            notifyAnalyticsChanged();
             closeClearAllModal();
             showEmptyStateIfNoRows();
-            showAlert(data.message || "Prediction history cleared.", "success");
+            showAlert(data.message || "All prediction history deleted.", "success");
         } catch (_err) {
             closeClearAllModal();
             showAlert("Unable to connect to the server while clearing history.", "error");

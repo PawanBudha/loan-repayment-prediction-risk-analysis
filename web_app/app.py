@@ -229,7 +229,19 @@ def add_security_headers(response: Response):
     response.headers["Referrer-Policy"] = "strict-origin-when-cross-origin"
     if not request.path.startswith("/static/"):
         response.headers["Cache-Control"] = "no-store, no-cache, must-revalidate, max-age=0"
+        response.headers["Pragma"] = "no-cache"
+        response.headers["Expires"] = "0"
     return response
+
+
+def _static_version() -> str:
+    """Short cache-busting token derived from JS mtimes so browsers never run stale scripts."""
+    latest = 0
+    for rel in ("js/history.js", "js/analytics.js", "js/predict.js", "js/theme.js"):
+        p = BASE_DIR / "static" / rel
+        if p.is_file():
+            latest = max(latest, int(p.stat().st_mtime))
+    return str(latest)
 
 
 @app.context_processor
@@ -243,6 +255,7 @@ def inject_globals():
         "model_metrics": MODEL_SERVICE.metrics_view,
         "threshold_pct": int(round(MODEL_SERVICE.threshold * 100)),
         "risk_categories": RISK_CATEGORIES_ORDER,
+        "static_version": _static_version(),
     }
 
 

@@ -23,7 +23,8 @@
             Export CSV
         </a>
         <button type="button" id="clear-history-btn" class="btn btn-danger btn-sm" {% if total == 0 %}disabled{% endif %}>
-            Clear All History
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6"/><path d="M14 11v6"/><path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"/></svg>
+            Delete All
         </button>
     </div>
 </div>
@@ -210,20 +211,20 @@
 <div id="clear-all-modal" class="modal-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="clear-all-modal-title">
     <div class="modal-card modal-card-sm">
         <div class="modal-header">
-            <h3 id="clear-all-modal-title">Clear All Prediction History</h3>
+            <h3 id="clear-all-modal-title">Delete All Predictions</h3>
             <button type="button" class="modal-close" data-close-clear-all aria-label="Close">&times;</button>
         </div>
         <p class="muted mb-3">
             {% if demo_mode %}
-                This will permanently delete all saved predictions from your local demo database.
+                This will permanently delete all <strong id="clear-all-count">{{ "{:,}".format(total) }}</strong> saved prediction(s) from your local demo database.
             {% else %}
-                This will permanently delete all prediction records you are authorized to remove.
+                This will permanently delete all <strong id="clear-all-count">{{ "{:,}".format(total) }}</strong> prediction record(s) you are authorized to remove.
             {% endif %}
             This action cannot be undone.
         </p>
         <div class="modal-actions">
             <button type="button" class="btn btn-secondary btn-sm" data-close-clear-all>Cancel</button>
-            <button type="button" id="confirm-clear-all-btn" class="btn btn-danger btn-sm">Clear All Permanently</button>
+            <button type="button" id="confirm-clear-all-btn" class="btn btn-danger btn-sm">Delete All Permanently</button>
         </div>
     </div>
 </div>
@@ -238,5 +239,5 @@
         demoMode: {{ demo_mode | tojson }}
     };
 </script>
-<script src="{{ url_for('static', filename='js/history.js') }}"></script>
+<script src="{{ url_for('static', filename='js/history.js', v=static_version) }}"></script>
 {% endblock %}
