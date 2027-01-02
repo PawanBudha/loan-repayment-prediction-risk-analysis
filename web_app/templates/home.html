@@ -6,11 +6,17 @@
 <section class="hero-banner">
     <div class="hero-copy">
         <span class="hero-role-badge">
-            {{ "Main Admin" if current_admin.role == "main_admin" else "Admin" }}
+            {% if demo_mode %}
+                Local Demo Mode
+            {% else %}
+                {{ "Main Admin" if current_admin.role == "main_admin" else "Admin" }}
+            {% endif %}
         </span>
-        <h1>Welcome back, {{ current_admin.full_name }}</h1>
+        <h1>{% if demo_mode %}Loan Repayment Risk Studio{% else %}Welcome back, {{ current_admin.full_name }}{% endif %}</h1>
         <p>
-            {% if current_admin.role == "main_admin" %}
+            {% if demo_mode %}
+                Explore loan default predictions, review saved history, and inspect interactive analytics locally without logging in.
+            {% elif current_admin.role == "main_admin" %}
                 Manage administrator accounts, review loan risk predictions, and monitor system-wide analytics.
             {% else %}
                 Run loan risk predictions, review your prediction history, and track your analytics dashboard.

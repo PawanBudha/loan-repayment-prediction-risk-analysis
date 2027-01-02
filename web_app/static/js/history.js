@@ -1,23 +1,75 @@
-// Prediction History — Safe details modal showing all 16 input feature values
+// Prediction History — Safe details modal + individual delete & Clear All History
 document.addEventListener("DOMContentLoaded", () => {
+    const config = window.HISTORY_CONFIG || { csrfToken: "", total: 0, page: 1 };
     const modal = document.getElementById("detail-modal");
     const bodyEl = document.getElementById("detail-modal-body");
     const titleEl = document.getElementById("detail-modal-title");
-    if (!modal || !bodyEl) return;
+    const alertEl = document.getElementById("history-alert");
+    const totalCountEl = document.getElementById("history-total-count");
+    const pageTotalEl = document.getElementById("history-page-total");
+    const clearBtn = document.getElementById("clear-history-btn");
+
+    const deleteOneModal = document.getElementById("delete-one-modal");
+    const deleteOneLabel = document.getElementById("delete-one-label");
+    const confirmDeleteOneBtn = document.getElementById("confirm-delete-one-btn");
+    const clearAllModal = document.getElementById("clear-all-modal");
+    const confirmClearAllBtn = document.getElementById("confirm-clear-all-btn");
+
+    let pendingDeleteId = null;
+    let currentTotal = Number(config.total || 0);
+
+    function showAlert(message, type) {
+        if (!alertEl) return;
+        alertEl.className = `alert alert-${type} mb-2`;
+        alertEl.textContent = message;
+    }
+
+    function updateTotals(nextTotal) {
+        currentTotal = Math.max(0, Number(nextTotal || 0));
+        const formatted = currentTotal.toLocaleString();
+        if (totalCountEl) totalCountEl.textContent = formatted;
+        if (pageTotalEl) pageTotalEl.textContent = formatted;
+        if (clearBtn) clearBtn.disabled = currentTotal === 0;
+    }
 
     function closeModal() {
-        modal.classList.add("hidden");
+        modal?.classList.add("hidden");
+    }
+    function closeDeleteOneModal() {
+        pendingDeleteId = null;
+        deleteOneModal?.classList.add("hidden");
+    }
+    function closeClearAllModal() {
+        clearAllModal?.classList.add("hidden");
     }
 
     document.querySelectorAll("[data-close-modal]").forEach((btn) => {
         btn.addEventListener("click", closeModal);
     });
-    modal.addEventListener("click", (e) => {
+    modal?.addEventListener("click", (e) => {
         if (e.target === modal) closeModal();
     });
-    document.addEventListener("keydown", (e) => {
-        if (e.key === "Escape") closeModal();
+    document.querySelectorAll("[data-close-delete-one]").forEach((btn) => {
+        btn.addEventListener("click", closeDeleteOneModal);
     });
+    deleteOneModal?.addEventListener("click", (e) => {
+        if (e.target === deleteOneModal) closeDeleteOneModal();
+    });
+    document.querySelectorAll("[data-close-clear-all]").forEach((btn) => {
+        btn.addEventListener("click", closeClearAllModal);
+    });
+    clearAllModal?.addEventListener("click", (e) => {
+        if (e.target === clearAllModal) closeClearAllModal();
+    });
+    document.addEventListener("keydown", (e) => {
+        if (e.key === "Escape") {
+            closeModal();
+            closeDeleteOneModal();
+            closeClearAllModal();
+        }
+    });
+
+    if (!modal || !bodyEl) return;
 
     const ICONS = {
         check: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="m9 12 2 2 4-4"/></svg>',
@@ -127,5 +179,108 @@ document.addEventListener("DOMContentLoaded", () => {
                 bodyEl.appendChild(p);
             }
         });
+    });
+
+    function showEmptyStateIfNoRows() {
+        const tbody = document.querySelector(".data-table tbody");
+        if (tbody && tbody.querySelectorAll("tr").length === 0) {
+            if (Number(config.page || 1) > 1 && currentTotal > 0) {
+                const params = new URLSearchParams(window.location.search);
+                params.set("page", String(Math.max(1, Number(config.page) - 1)));
+                window.location.search = params.toString();
+                return;
+            }
+            const tableWrap = document.querySelector(".table-wrap");
+            const pagination = document.getElementById("history-pagination");
+            if (tableWrap) tableWrap.remove();
+            if (pagination) pagination.remove();
+            const card = document.querySelector(".page-header")?.parentElement?.querySelector("section.card");
+            if (card && !document.getElementById("history-empty")) {
+                const empty = document.createElement("div");
+                empty.className = "empty-state";
+                empty.id = "history-empty";
+                const p = document.createElement("p");
+                p.textContent = "No matching prediction records found. Try clearing filters or running a new prediction.";
+                empty.appendChild(p);
+                card.appendChild(empty);
+            }
+        }
+    }
+
+    // Individual Delete flow
+    document.querySelectorAll("[data-delete-prediction]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+            const predId = Number(btn.getAttribute("data-delete-prediction"));
+            if (!Number.isInteger(predId) || predId <= 0) return;
+            pendingDeleteId = predId;
+            if (deleteOneLabel) deleteOneLabel.textContent = `Prediction #${predId}`;
+            deleteOneModal?.classList.remove("hidden");
+        });
+    });
+
+    confirmDeleteOneBtn?.addEventListener("click", async () => {
+        if (!pendingDeleteId) return;
+        const predId = pendingDeleteId;
+        confirmDeleteOneBtn.disabled = true;
+        try {
+            const resp = await fetch(`/api/predictions/${predId}`, {
+                method: "DELETE",
+                headers: { "X-CSRF-Token": config.csrfToken || "" },
+            });
+            const data = await resp.json().catch(() => null);
+            if (!resp.ok || !data || !data.ok) {
+                closeDeleteOneModal();
+                showAlert(data?.message || "Unable to delete prediction record.", "error");
+                return;
+            }
+            const row = document.querySelector(`[data-delete-prediction="${predId}"]`)?.closest("tr");
+            if (row) row.remove();
+            updateTotals(currentTotal - 1);
+            closeDeleteOneModal();
+            showEmptyStateIfNoRows();
+            showAlert(data.message || `Prediction #${predId} deleted.`, "success");
+        } catch (_err) {
+            closeDeleteOneModal();
+            showAlert("Unable to connect to the server while deleting the record.", "error");
+        } finally {
+            confirmDeleteOneBtn.disabled = false;
+        }
+    });
+
+    // Clear All History flow
+    clearBtn?.addEventListener("click", () => {
+        if (currentTotal === 0) return;
+        clearAllModal?.classList.remove("hidden");
+    });
+
+    confirmClearAllBtn?.addEventListener("click", async () => {
+        confirmClearAllBtn.disabled = true;
+        try {
+            const resp = await fetch("/api/predictions/clear", {
+                method: "DELETE",
+                headers: {
+                    "Content-Type": "application/json",
+                    "X-CSRF-Token": config.csrfToken || "",
+                },
+                body: JSON.stringify({ confirm: true }),
+            });
+            const data = await resp.json().catch(() => null);
+            if (!resp.ok || !data || !data.ok) {
+                closeClearAllModal();
+                showAlert(data?.message || "Unable to clear prediction history.", "error");
+                return;
+            }
+            const tbody = document.querySelector(".data-table tbody");
+            if (tbody) tbody.innerHTML = "";
+            updateTotals(0);
+            closeClearAllModal();
+            showEmptyStateIfNoRows();
+            showAlert(data.message || "Prediction history cleared.", "success");
+        } catch (_err) {
+            closeClearAllModal();
+            showAlert("Unable to connect to the server while clearing history.", "error");
+        } finally {
+            confirmClearAllBtn.disabled = false;
+        }
     });
 });

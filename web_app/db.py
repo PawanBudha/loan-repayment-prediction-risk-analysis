@@ -14,6 +14,7 @@ from pathlib import Path
 from typing import Any, Iterator
 
 DB_PATH = Path(__file__).resolve().parent / "loan_predictions.db"
+DEMO_DB_PATH = Path(__file__).resolve().parent / "demo_loan_predictions.db"
 
 FEATURE_COLUMNS = [
     "Age", "Income", "LoanAmount", "CreditScore",
@@ -320,7 +321,7 @@ def save_prediction(
     placeholders = ", ".join(["?"] * len(cols))
     col_sql = ", ".join(cols)
     values = [
-        admin["id"],
+        None if admin.get("role") == "demo" else admin["id"],
         admin["full_name"],
         admin["username"],
         utc_now_iso(),
@@ -347,6 +348,38 @@ def get_prediction_by_id(pred_id: int) -> dict[str, Any] | None:
         return dict(row) if row else None
 
 
+def delete_prediction_by_id(pred_id: int, viewer_role: str, viewer_id: int) -> bool:
+    """
+    Permanently delete a single prediction record.
+    In production mode, normal admins can only delete their own records.
+    """
+    with db_session() as conn:
+        if viewer_role in ("main_admin", "demo"):
+            cur = conn.execute("DELETE FROM predictions WHERE id = ?", (pred_id,))
+        else:
+            cur = conn.execute(
+                "DELETE FROM predictions WHERE id = ? AND admin_id = ?",
+                (pred_id, viewer_id),
+            )
+        return cur.rowcount > 0
+
+
+def clear_predictions(viewer_role: str, viewer_id: int) -> int:
+    """
+    Permanently delete all predictions allowed for the current viewer scope.
+    In production mode, normal admins can only clear their own records.
+    """
+    with db_session() as conn:
+        if viewer_role in ("main_admin", "demo"):
+            cur = conn.execute("DELETE FROM predictions")
+        else:
+            cur = conn.execute(
+                "DELETE FROM predictions WHERE admin_id = ?",
+                (viewer_id,),
+            )
+        return int(cur.rowcount or 0)
+
+
 def _build_prediction_filters(
     viewer_role: str,
     viewer_id: int,
@@ -361,8 +394,11 @@ def _build_prediction_filters(
     clauses: list[str] = []
     params: list[Any] = []
 
-    # RBAC: Normal admins strictly see ONLY their own predictions
-    if viewer_role != "main_admin":
+    # RBAC: Demo mode uses its own isolated local DB with no login;
+    # Production normal admins strictly see ONLY their own predictions.
+    if viewer_role == "demo":
+        pass
+    elif viewer_role != "main_admin":
         clauses.append("admin_id = ?")
         params.append(viewer_id)
     elif admin_filter and admin_filter.isdigit():

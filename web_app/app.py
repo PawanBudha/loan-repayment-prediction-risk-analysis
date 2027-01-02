@@ -44,6 +44,37 @@ logging.basicConfig(
 logger = logging.getLogger(__name__)
 
 
+def _parse_bool_env(name: str) -> bool | None:
+    raw = os.getenv(name)
+    if raw is None or raw.strip() == "":
+        return None
+    val = raw.strip().lower()
+    if val in ("1", "true", "yes", "on"):
+        return True
+    if val in ("0", "false", "no", "off"):
+        return False
+    return None
+
+
+def _resolve_demo_mode() -> bool:
+    """
+    Determine whether to run in local Demo Mode (no login, isolated local DB).
+    - If DEMO_MODE is explicitly set in environment/.env, honor it.
+    - Otherwise, default to Demo Mode when production secrets are absent so
+      friends can run the app locally without creating a .env file.
+    """
+    explicit = _parse_bool_env("DEMO_MODE")
+    if explicit is not None:
+        return explicit
+    if os.getenv("FLASK_ENV", "").strip().lower() == "production":
+        return False
+    has_prod_keys = bool(
+        os.getenv("MAIN_ADMIN_KEY", "").strip()
+        or os.getenv("PASSWORD_RESET_SECRET", "").strip()
+    )
+    return not has_prod_keys
+
+
 def _require_env(name: str) -> str:
     val = os.getenv(name, "").strip()
     if not val:
@@ -53,25 +84,54 @@ def _require_env(name: str) -> str:
     return val
 
 
+DEMO_MODE = _resolve_demo_mode()
+DEMO_USER: dict[str, Any] = {
+    "id": 0,
+    "full_name": "Demo User",
+    "username": "demo_user",
+    "email": "",
+    "role": "demo",
+    "status": "active",
+    "created_at": "",
+    "last_login": None,
+    "session_version": 0,
+}
+
 # ------------------------------------------------------------------------------
 # Flask App & Secure Session Configuration
 # ------------------------------------------------------------------------------
 app = Flask(__name__)
-app.config["SECRET_KEY"] = _require_env("SECRET_KEY")
-app.config["MAIN_ADMIN_KEY"] = _require_env("MAIN_ADMIN_KEY")
-app.config["PASSWORD_RESET_SECRET"] = _require_env("PASSWORD_RESET_SECRET")
+app.config["DEMO_MODE"] = DEMO_MODE
+
+if DEMO_MODE:
+    # Local demo mode works out-of-the-box without a .env file; generate a
+    # fresh random SECRET_KEY when none is supplied (never hardcode secrets).
+    app.config["SECRET_KEY"] = os.getenv("SECRET_KEY", "").strip() or secrets.token_urlsafe(32)
+    app.config["MAIN_ADMIN_KEY"] = ""
+    app.config["PASSWORD_RESET_SECRET"] = ""
+    # Use a separate local demo SQLite DB so the owner's real DB is never touched.
+    if db.DB_PATH == (BASE_DIR / "loan_predictions.db"):
+        db.DB_PATH = db.DEMO_DB_PATH
+else:
+    app.config["SECRET_KEY"] = _require_env("SECRET_KEY")
+    app.config["MAIN_ADMIN_KEY"] = _require_env("MAIN_ADMIN_KEY")
+    app.config["PASSWORD_RESET_SECRET"] = _require_env("PASSWORD_RESET_SECRET")
 
 session_minutes = int(os.getenv("SESSION_LIFETIME_MINUTES", "60"))
 app.config["PERMANENT_SESSION_LIFETIME"] = timedelta(minutes=session_minutes)
 app.config["SESSION_COOKIE_HTTPONLY"] = True
 app.config["SESSION_COOKIE_SAMESITE"] = "Lax"
-app.config["SESSION_COOKIE_SECURE"] = os.getenv("SESSION_COOKIE_SECURE", "0") == "1"
+app.config["SESSION_COOKIE_SECURE"] = (
+    False if DEMO_MODE else os.getenv("SESSION_COOKIE_SECURE", "0") == "1"
+)
 app.config["SESSION_COOKIE_NAME"] = "lr_admin_session"
 app.config["JSON_SORT_KEYS"] = False
 app.config["MAX_CONTENT_LENGTH"] = 64 * 1024  # 64 KB max payload
 
 # Initialize SQLite database & load ML model ONCE at startup
 db.init_db()
+if DEMO_MODE:
+    logger.info("Running in LOCAL DEMO MODE (login disabled, DB: %s).", db.DB_PATH.name)
 MODEL_SERVICE = LoanModelService()
 RATE_LIMITER = security.SlidingWindowRateLimiter()
 
@@ -107,6 +167,10 @@ def _is_session_expired() -> bool:
 
 @app.before_request
 def load_current_admin():
+    if app.config.get("DEMO_MODE"):
+        g.current_admin = dict(DEMO_USER)
+        return
+
     g.current_admin = None
     admin_id = session.get("admin_id")
     if admin_id is None:
@@ -170,14 +234,27 @@ def add_security_headers(response: Response):
 
 @app.context_processor
 def inject_globals():
+    demo_mode = bool(app.config.get("DEMO_MODE"))
     return {
         "csrf_token": security.get_csrf_token,
         "current_admin": g.get("current_admin"),
-        "has_main_admin": db.has_main_admin(),
+        "demo_mode": demo_mode,
+        "has_main_admin": False if demo_mode else db.has_main_admin(),
         "model_metrics": MODEL_SERVICE.metrics_view,
         "threshold_pct": int(round(MODEL_SERVICE.threshold * 100)),
         "risk_categories": RISK_CATEGORIES_ORDER,
     }
+
+
+def _demo_disabled_response(message: str = "This feature is disabled in local demo mode."):
+    if _wants_json():
+        return jsonify({"ok": False, "message": message}), 403
+    summary = db.get_home_summary("demo", 0)
+    flash(message, "info")
+    return (
+        render_template("home.html", active_page="home", summary=summary, admin_stats=None),
+        403,
+    )
 
 
 # ------------------------------------------------------------------------------
@@ -194,6 +271,10 @@ def _wants_json() -> bool:
 def login_required(view):
     @wraps(view)
     def wrapped(*args, **kwargs):
+        if app.config.get("DEMO_MODE"):
+            if g.current_admin is None:
+                g.current_admin = dict(DEMO_USER)
+            return view(*args, **kwargs)
         if g.current_admin is None:
             if _wants_json():
                 return jsonify({"ok": False, "message": "Authentication required. Please log in again."}), 401
@@ -207,6 +288,8 @@ def login_required(view):
 def main_admin_required(view):
     @wraps(view)
     def wrapped(*args, **kwargs):
+        if app.config.get("DEMO_MODE"):
+            return _demo_disabled_response("Admin management is disabled in local demo mode.")
         if g.current_admin is None:
             if _wants_json():
                 return jsonify({"ok": False, "message": "Authentication required."}), 401
@@ -237,6 +320,8 @@ def _start_admin_session(admin: dict[str, Any]) -> None:
 @app.route("/setup", methods=["GET", "POST"])
 def setup_main_admin():
     """One-time secure initial setup for the single Main Admin account."""
+    if app.config.get("DEMO_MODE"):
+        return _demo_disabled_response("Account setup is disabled in local demo mode.")
     if db.has_main_admin():
         flash("Main Admin account already exists. Initial setup is disabled.", "info")
         return redirect(url_for("login"))
@@ -296,6 +381,8 @@ def setup_main_admin():
 
 @app.route("/login", methods=["GET", "POST"])
 def login():
+    if app.config.get("DEMO_MODE"):
+        return redirect(url_for("home"))
     if g.current_admin is not None:
         return redirect(url_for("home"))
 
@@ -339,6 +426,8 @@ def login():
 @app.route("/register", methods=["GET", "POST"])
 def register():
     """Authorized admin registration requiring valid Main Admin Key (never creates Main Admin)."""
+    if app.config.get("DEMO_MODE"):
+        return _demo_disabled_response("Account registration is disabled in local demo mode.")
     if g.current_admin is not None:
         return redirect(url_for("home"))
 
@@ -409,6 +498,8 @@ def register():
 @app.route("/forgot-password", methods=["GET", "POST"])
 def forgot_password():
     """Verify username/email + Password Reset Secret Key server-side before allowing reset."""
+    if app.config.get("DEMO_MODE"):
+        return _demo_disabled_response("Password recovery is disabled in local demo mode.")
     if request.method == "POST":
         identifier = request.form.get("identifier", "").strip()
         recovery_key = request.form.get("recovery_key", "")
@@ -438,6 +529,8 @@ def forgot_password():
 @app.route("/reset-password", methods=["GET", "POST"])
 def reset_password():
     """Set a new strong password after valid recovery verification (invalidates old sessions)."""
+    if app.config.get("DEMO_MODE"):
+        return _demo_disabled_response("Password reset is disabled in local demo mode.")
     reset_admin_id = session.get("pwd_reset_admin_id")
     reset_expires = session.get("pwd_reset_expires")
 
@@ -481,6 +574,8 @@ def reset_password():
 
 @app.route("/logout", methods=["POST"])
 def logout():
+    if app.config.get("DEMO_MODE"):
+        return redirect(url_for("home"))
     session.clear()
     flash("You have been logged out successfully.", "info")
     return redirect(url_for("login"))
@@ -644,9 +739,64 @@ def prediction_detail_api(pred_id: int):
     record = db.get_prediction_by_id(pred_id)
     if not record:
         return jsonify({"ok": False, "message": "Prediction record not found."}), 404
-    if g.current_admin["role"] != "main_admin" and record["admin_id"] != g.current_admin["id"]:
+    if g.current_admin["role"] not in ("main_admin", "demo") and record["admin_id"] != g.current_admin["id"]:
         return jsonify({"ok": False, "message": "Access denied."}), 403
     return jsonify({"ok": True, "record": record})
+
+
+@app.route("/api/predictions/<int:pred_id>", methods=["DELETE"])
+@login_required
+def delete_prediction_api(pred_id: int):
+    if pred_id <= 0:
+        return jsonify({"ok": False, "message": "Invalid prediction ID."}), 400
+    record = db.get_prediction_by_id(pred_id)
+    if not record:
+        return jsonify({"ok": False, "message": "Prediction record not found."}), 404
+    if g.current_admin["role"] not in ("main_admin", "demo") and record["admin_id"] != g.current_admin["id"]:
+        return jsonify({"ok": False, "message": "Access denied."}), 403
+
+    deleted = db.delete_prediction_by_id(
+        pred_id=pred_id,
+        viewer_role=g.current_admin["role"],
+        viewer_id=g.current_admin["id"],
+    )
+    if not deleted:
+        return jsonify({"ok": False, "message": "Prediction record could not be deleted."}), 404
+    return jsonify(
+        {
+            "ok": True,
+            "deleted_id": pred_id,
+            "message": f"Prediction #{pred_id} was permanently deleted.",
+        }
+    )
+
+
+@app.route("/api/predictions/clear", methods=["DELETE"])
+@login_required
+def clear_predictions_api():
+    payload = request.get_json(silent=True)
+    if not isinstance(payload, dict) or payload.get("confirm") is not True:
+        return (
+            jsonify(
+                {
+                    "ok": False,
+                    "message": "Confirmation is required to clear prediction history.",
+                }
+            ),
+            400,
+        )
+
+    deleted_count = db.clear_predictions(
+        viewer_role=g.current_admin["role"],
+        viewer_id=g.current_admin["id"],
+    )
+    return jsonify(
+        {
+            "ok": True,
+            "deleted_count": deleted_count,
+            "message": f"Cleared {deleted_count} prediction record(s).",
+        }
+    )
 
 
 @app.route("/history/export", methods=["GET"])
@@ -725,6 +875,8 @@ def analytics_api():
 @app.route("/profile", methods=["GET", "POST"])
 @login_required
 def profile():
+    if app.config.get("DEMO_MODE"):
+        return _demo_disabled_response("Account profile settings are disabled in local demo mode.")
     if request.method == "POST":
         action = request.form.get("action", "")
         admin_id = g.current_admin["id"]
@@ -772,6 +924,8 @@ def profile():
 @login_required
 def delete_own_account():
     """Allow a normal Admin to permanently delete ONLY their own account after password check."""
+    if app.config.get("DEMO_MODE"):
+        return _demo_disabled_response("Account deletion is disabled in local demo mode.")
     admin_id = g.current_admin["id"]
     if g.current_admin["role"] == "main_admin":
         flash(
@@ -935,6 +1089,7 @@ def health():
     return jsonify(
         {
             "status": "ok",
+            "demo_mode": bool(app.config.get("DEMO_MODE")),
             "model_loaded": MODEL_SERVICE.pipeline is not None,
             "feature_count": len(MODEL_SERVICE.raw_features),
             "threshold": MODEL_SERVICE.threshold,
