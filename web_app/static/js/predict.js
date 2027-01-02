@@ -42,14 +42,14 @@ document.addEventListener("DOMContentLoaded", () => {
 
     const SAMPLES = {
         lowRisk: {
-            Age: 52, Income: 118000, LoanAmount: 9500000, CreditScore: 760,
+            Age: 52, Income: 118000, LoanAmount: 1288135.59, CreditScore: 760,
             MonthsEmployed: 96, NumCreditLines: 2, InterestRate: 6.5, LoanTerm: "36",
             DTIRatio: 0.28, Education: "Master's", EmploymentType: "Full-time",
             MaritalStatus: "Married", HasMortgage: "Yes", HasDependents: "Yes",
             LoanPurpose: "Home", HasCoSigner: "Yes",
         },
         highRisk: {
-            Age: 21, Income: 24000, LoanAmount: 31500000, CreditScore: 380,
+            Age: 21, Income: 24000, LoanAmount: 4271186.44, CreditScore: 380,
             MonthsEmployed: 4, NumCreditLines: 4, InterestRate: 23.2, LoanTerm: "60",
             DTIRatio: 0.84, Education: "High School", EmploymentType: "Unemployed",
             MaritalStatus: "Single", HasMortgage: "No", HasDependents: "No",
@@ -114,34 +114,50 @@ document.addEventListener("DOMContentLoaded", () => {
         placeholderEl.classList.remove("hidden");
     });
 
+    function formatBound(val) {
+        const n = Number(val);
+        return Number.isInteger(n) ? n.toLocaleString() : n.toLocaleString(undefined, { maximumFractionDigits: 2 });
+    }
+
+    function validateNumericField(key, rule, raw) {
+        if (raw === "" || raw === null || raw === undefined) {
+            return `${rule.label} is required.`;
+        }
+        const text = String(raw).trim();
+        if (text === "" || /^(nan|inf|\+inf|-inf|infinity|\+infinity|-infinity|true|false)$/i.test(text)) {
+            return `${rule.label} must be a finite number.`;
+        }
+        const val = Number(text);
+        if (!Number.isFinite(val)) {
+            return `${rule.label} must be a valid number.`;
+        }
+        if (rule.must_be_positive && val <= 0) {
+            return `${rule.label} must be greater than zero.`;
+        }
+        if (rule.must_be_non_negative && val < 0) {
+            return `${rule.label} cannot be negative.`;
+        }
+        if (rule.type === "int" && !Number.isInteger(val)) {
+            return `${rule.label} must be a whole number.`;
+        }
+        if (Array.isArray(rule.allowed_values) && !rule.allowed_values.includes(val)) {
+            return `${rule.label} must be one of: ${rule.allowed_values.join(", ")}.`;
+        }
+        if (val < rule.min || val > rule.max) {
+            return `${rule.label} must be between ${formatBound(rule.min)} and ${formatBound(rule.max)}.`;
+        }
+        return null;
+    }
+
     function validateClient(payload) {
         const errors = {};
         Object.entries(config.numericalRules || {}).forEach(([key, rule]) => {
-            const raw = payload[key];
-            if (raw === "" || raw === null || raw === undefined) {
-                errors[key] = `${rule.label} is required.`;
-                return;
-            }
-            const val = Number(raw);
-            if (!Number.isFinite(val)) {
-                errors[key] = `${rule.label} must be a valid number.`;
-                return;
-            }
-            if (rule.type === "int" && !Number.isInteger(val)) {
-                errors[key] = `${rule.label} must be a whole number.`;
-                return;
-            }
-            if (Array.isArray(rule.allowed_values) && !rule.allowed_values.includes(val)) {
-                errors[key] = `${rule.label} must be one of: ${rule.allowed_values.join(", ")}.`;
-                return;
-            }
-            if (val < rule.min || val > rule.max) {
-                errors[key] = `${rule.label} must be between ${rule.min} and ${rule.max}.`;
-            }
+            const err = validateNumericField(key, rule, payload[key]);
+            if (err) errors[key] = err;
         });
         Object.entries(config.categoricalValues || {}).forEach(([key, allowed]) => {
             const raw = payload[key];
-            if (!raw || !allowed.includes(raw)) {
+            if (!raw || typeof raw !== "string" || !allowed.includes(raw.trim())) {
                 errors[key] = `Please select a valid value for ${key}.`;
             }
         });

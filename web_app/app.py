@@ -508,7 +508,7 @@ def predict_page():
     return render_template(
         "predict.html",
         active_page="predict",
-        numerical_rules=NUMERICAL_RULES,
+        numerical_rules=MODEL_SERVICE.numerical_rules,
         categorical_values=MODEL_SERVICE.categorical_values,
     )
 
@@ -517,7 +517,7 @@ def predict_page():
 @login_required
 def predict_api():
     payload = request.get_json(silent=True)
-    if payload is None:
+    if not isinstance(payload, dict):
         return (
             jsonify(
                 {
@@ -546,6 +546,8 @@ def predict_api():
         prediction = MODEL_SERVICE.predict(cleaned)
         pred_id = db.save_prediction(g.current_admin, cleaned, prediction)
 
+        spw = MODEL_SERVICE.metrics_view.get("scale_pos_weight")
+        spw_text = f"{float(spw):.2f}" if isinstance(spw, (int, float)) else "class weighting"
         return jsonify(
             {
                 "ok": True,
@@ -562,11 +564,11 @@ def predict_api():
                 "risk": prediction["risk"],
                 "calibration_note": (
                     "This percentage is an uncalibrated model risk score rather than a calibrated probability "
-                    "(training used scale_pos_weight = 7.61, which shifts raw scores upward)."
+                    f"(training used scale_pos_weight = {spw_text}, which shifts raw scores upward)."
                 ),
                 "disclaimer": (
-                    "This tool provides decision support only and does not guarantee actual repayment behavior. "
-                    "Human underwriting review is required before making any lending decision."
+                    "Academic NPR-oriented decision-support prototype only; not real Nepalese banking data "
+                    "or an automated lending decision. Human underwriting review is required."
                 ),
             }
         )
@@ -591,6 +593,10 @@ def history():
     risk_filter = request.args.get("risk", "").strip()
     date_from = request.args.get("from", "").strip()
     date_to = request.args.get("to", "").strip()
+    if date_from and date_to and date_from > date_to:
+        flash("From Date cannot be later than To Date. Showing unfiltered dates.", "warning")
+        date_from = ""
+        date_to = ""
     admin_filter = request.args.get("admin_id", "").strip() if g.current_admin["role"] == "main_admin" else ""
     try:
         page = max(1, int(request.args.get("page", "1")))
@@ -651,6 +657,10 @@ def export_history_csv():
     risk_filter = request.args.get("risk", "").strip()
     date_from = request.args.get("from", "").strip()
     date_to = request.args.get("to", "").strip()
+    if date_from and date_to and date_from > date_to:
+        flash("From Date cannot be later than To Date. Showing unfiltered dates.", "warning")
+        date_from = ""
+        date_to = ""
     admin_filter = request.args.get("admin_id", "").strip() if g.current_admin["role"] == "main_admin" else ""
 
     records, _ = db.query_predictions(

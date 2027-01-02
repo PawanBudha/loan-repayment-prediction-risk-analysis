@@ -100,13 +100,24 @@ document.addEventListener("DOMContentLoaded", () => {
                     : r.risk_category === "Moderate Risk" ? ICONS.clock : ICONS.check;
                 addBadgeItem(grid, "Risk Category", `risk-badge ${riskCls}`, riskIcon, r.risk_category);
 
+                const featureLabels = {
+                    Income: "Income (NPR demo scale)",
+                    LoanAmount: "LoanAmount (NPR stored)",
+                };
                 const features = [
                     "Age", "Income", "LoanAmount", "CreditScore",
                     "MonthsEmployed", "NumCreditLines", "InterestRate", "LoanTerm", "DTIRatio",
                     "Education", "EmploymentType", "MaritalStatus",
                     "HasMortgage", "HasDependents", "LoanPurpose", "HasCoSigner",
                 ];
-                features.forEach((f) => addItem(grid, f, r[f]));
+                features.forEach((f) => {
+                    const label = featureLabels[f] || f;
+                    const rawVal = r[f];
+                    const displayVal = (f === "LoanAmount" || f === "Income") && Number.isFinite(Number(rawVal))
+                        ? `NPR ${Number(rawVal).toLocaleString(undefined, { maximumFractionDigits: 2 })}`
+                        : rawVal;
+                    addItem(grid, label, displayVal);
+                });
                 bodyEl.appendChild(grid);
             } catch (_err) {
                 bodyEl.innerHTML = "";

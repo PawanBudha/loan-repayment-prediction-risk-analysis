@@ -1,11 +1,14 @@
 {
-  "saved_at": "2026-12-27T20:09:39",
+  "saved_at": "2027-01-02T08:53:42",
+  "dataset_file": "data/loan_default_npr_rescaled.csv",
+  "loan_amount_rescaling_factor": 7.375,
   "train_size": 178742,
   "test_size": 76605,
   "split_strategy": "70/30 stratified split (random_state=42)",
   "test_default_rate": 0.11612819006592259,
   "selected_model": "Tuned XGBoost",
   "selected_threshold": 0.6,
+  "threshold_selection_method": "Out-of-fold 3-fold Stratified CV on X_train/Y_train (highest F1-Score, no test-set leakage)",
   "final_metrics": {
     "Accuracy": 0.7892435219633184,
     "Precision": 0.28370233335322553,
@@ -28,7 +31,7 @@
     "output_scale": "raw log-odds (margin)",
     "base_value": 0.007351909764111042
   },
-  "gb_cv_discrepancy_note": "RandomizedSearchCV best_score_ for Gradient Boosting (~0.7459) was inflated because sample_weight was routed to average_precision_score on validation folds, shifting effective positive prevalence to ~50%. Unweighted manual CV (~0.3186) is used for valid comparison with XGBoost (~0.3187).",
+  "gb_cv_discrepancy_note": "RandomizedSearchCV best_score_ for Gradient Boosting was inflated because sample_weight was routed to average_precision_score on validation folds, shifting effective positive prevalence to ~50%. Unweighted manual CV is used for valid comparison with XGBoost.",
   "model_comparison": [
     {
       "Model": "Logistic Regression",
@@ -101,6 +104,78 @@
       "F1-Score": 0.3706389116282696,
       "ROC-AUC": 0.7586610226359077,
       "PR-AUC": 0.331431206668409
+    }
+  ],
+  "oof_threshold_summary": [
+    {
+      "Threshold": 0.3,
+      "Accuracy": 0.4084154815320406,
+      "Precision": 0.1541935903904686,
+      "Recall": 0.9128005010357951,
+      "F1-Score": 0.26382149197618965,
+      "Specificity": 0.34214640630439597,
+      "FPR": 0.657853593695604,
+      "FNR": 0.08719949896420484,
+      "TN": 54054,
+      "FP": 103931,
+      "FN": 1810,
+      "TP": 18947
+    },
+    {
+      "Threshold": 0.4,
+      "Accuracy": 0.5578487428808002,
+      "Precision": 0.1836167394184203,
+      "Recall": 0.8146649323119911,
+      "F1-Score": 0.2996871981639507,
+      "Specificity": 0.5241067189923094,
+      "FPR": 0.4758932810076906,
+      "FNR": 0.18533506768800886,
+      "TN": 82801,
+      "FP": 75184,
+      "FN": 3847,
+      "TP": 16910
+    },
+    {
+      "Threshold": 0.5,
+      "Accuracy": 0.6863468015351736,
+      "Precision": 0.2226464303670186,
+      "Recall": 0.6827094474153298,
+      "F1-Score": 0.3357857946804099,
+      "Specificity": 0.6868246985473304,
+      "FPR": 0.31317530145266953,
+      "FNR": 0.3172905525846702,
+      "TN": 108508,
+      "FP": 49477,
+      "FN": 6586,
+      "TP": 14171
+    },
+    {
+      "Threshold": 0.6,
+      "Accuracy": 0.7854617269584093,
+      "Precision": 0.27517893660531695,
+      "Recall": 0.5186202245025775,
+      "F1-Score": 0.3595704527614944,
+      "Specificity": 0.8205209355318543,
+      "FPR": 0.1794790644681457,
+      "FNR": 0.48137977549742256,
+      "TN": 129630,
+      "FP": 28355,
+      "FN": 9992,
+      "TP": 10765
+    },
+    {
+      "Threshold": 0.7,
+      "Accuracy": 0.8512380973693927,
+      "Precision": 0.35217192964671296,
+      "Recall": 0.3347304523775112,
+      "F1-Score": 0.3432297584350146,
+      "Specificity": 0.9190999145488495,
+      "FPR": 0.08090008545115042,
+      "FNR": 0.6652695476224888,
+      "TN": 145204,
+      "FP": 12781,
+      "FN": 13809,
+      "TP": 6948
     }
   ],
   "error_outcome_summary": [
